@@ -1034,47 +1034,103 @@ A: live sync through `storage.onChanged`
 4. **Gap — `unlimitedStorage` and quota.** `chrome.storage.local` has a quota unless `unlimitedStorage` is requested. Decide the expected data size and whether to request it or warn near the quota.
 A:  use unlimitedStorage
 
-5. **Gap — Group deletion and Inbox.** Is `Inbox` protected (`isSystem`)? Can it be renamed or recoloured? What if the last user group is deleted, or the user cancels the move-to-group prompt?
+5. **Gap — Group deletion and Inbox.** Is `Inbox` protected (`isSystem`)? Can it be renamed or recoloured? What if the last user group is deleted, or the user cancels the move-to-group prompt? 
+A: We enable the deletion any group as far as more than one group exist. The deletion command always shall requires confirmation.
+
 6. **Question — Field limits.** Maximum title length, comment length, URL count and URL length? Needed for validation, import checks and layout.
+A: Max title length: 1024, content is limitted by database limit, no limits for URL number and length.
+
 7. **Gap — `sortOrder` strategy.** Gap-based integer, fractional index, or renumbering? Is order per group, and what about the order of sub-items under a parent?
+A: Gap-based integer, order per group, order the subitems also.
+
 8. **Gap — What counts as a modification.** Does a link change update `modifiedAt` on both items? Does a state change? The table sorts on it.
+A: All of them.
+
 9. **Suggestion — Add a `doneAt` timestamp** now. It is cheap to add and awkward to backfill.
+A: As suggested.
 
 **Relationships**
 
-10. **Gap — Cascading state and group.** If a parent is marked Done, what happens to open children? If a parent moves group, do children follow? The plan allows cross-group hierarchy but never says whether moves cascade.
+10. **Gap — Cascading state and group.** , what happens to open children? If a parent moves group, do children follow? The plan allows cross-group hierarchy but never says whether moves cascade.
+A: If a parent is marked Done, set all children also done, but remenber that it was closed by parent, and it whould be able to revert!
+The cross-group hierarchy nos is disabled.
+
 11. **Gap — Reparent target on parent delete.** Automatically the grandparent, or a user-chosen item? State explicitly that "delete descendants" also scrubs external links to them.
-12. **Gap — Recursive duplication and links.** With "copy links" ticked, do links between nodes inside the copied subtree point to the new copies or the originals?
+A: State explicitly that "delete descendants" also scrubs external links to them. For this operation confirmation shall be required with message.
+
+12. **Gap — Recu1rsive duplication and links.** With "copy links" ticked, do links between nodes inside the copied subtree point to the new copies or the originals?
+A: do links between nodes inside the copied subtree point to the new copies
+
 13. **Question — Depth limit and tree display.** Is there a hierarchy depth limit? Is the tree shown only in the editor, or as an expandable tree in the workspace?
+A: Depth limit is 10
+
 14. **Suggestion — Show a "Parent" field in the editor** (§9.1 lists Subitems but not the item's own parent), with a way to detach it.
+A: Accepted the suggestion,
 
 **UI and interaction**
 
 15. **Gap — Delete confirmation and undo.** AC-03 says "removed safely" without defining it. Confirmation dialog, trash, or undo toast? Accidental deletion is the main data-loss risk behind the "Data integrity" principle in §1.2, yet undo is only a future extension.
+A: Alwas ask for confirmation when dangerous operation is called. Provide undo now.
+
 16. **Gap — Autosave details.** Debounce interval, validation failures during autosave (e.g. empty title), flushing when the user switches item mid-debounce, and what the indicator shows on a failed write.
+A: Debounce interval: 5 minutes, configurab le. The flushing when the user switches item mid-debounce: ok. When failed write the indicator sign the unsuccessfull saving.
+
 17. **Gap — New TODO flow.** Where does "+ New TODO" create the item while a virtual view (All Items, Opened, Done) is active? Presumably Inbox, but the item may then not appear in the current view. Is the title required?
+A: Always add new TODO to the current view. The title required, but provided a default text.
+
 18. **Question — Renaming virtual views.** §4.2 allows customising Opened's name and colour. Can New, Done and All Items be customised too? Where are these settings stored (§14.2 has no field)?
+A: Yes allow to be customized: Name and clours. Can New, Done and All Items be customised too: yes. Suggest the best place to store. (in the Virtual View - by project object the best place)
+
 19. **Gap — Item actions menu.** Right-click opens the preview (§8.2) and §8.2 only says a context-action menu "can" exist. Confirm whether one is wanted, since delete, duplicate and state change are otherwise reachable only through the editor.
+A: context-action menu "can" exist. Confirm whether one is wanted, since delete, duplicate and state change are otherwise reachable only through the editor: yes.
+
 20. **Gap — Empty states and narrow windows.** What do the four panels show with zero items, zero search results or no selection? What is the minimum window width and how does the 4-column layout collapse (§1.2 promises "responsive")?
+A: Responsive, aauto calculated, but the user can resize using mouse.
+
 21. **Gap — Drag-and-drop ambiguity.** The §12 table says TODO → TODO creates a relationship, while §12.1 says the user chooses the operation. Define the default, and a keyboard alternative, since HTML5 drag and drop is not keyboard accessible.
+A: Drop the keyboard alternative.
+
 22. **Gap — Reordering in sorted or virtual views.** `sortOrder` is per group, so reordering while a sort is active, or inside All Items/Opened/Done, is ambiguous. Disable reorder in those cases?
+A: Reordering means, the user drag an item and move to other positinon on a view.
+
 23. **Suggestion — Accessibility baseline.** Add ARIA roles, focus management for dialogs and the floating preview, and contrast checks for user-chosen colours to the Acceptance Criteria now instead of leaving it to Phase 7.
+A: As you suggested.
 
 **Search, import and export**
 
 24. **Question — Search semantics.** Case and accent insensitive? Substring or prefix? All groups or the active group? How does it combine with the §15 filters, and where does the filter UI sit in §5?
+A: The search accent insensitive. Prefix! Which group, shal be changeable, but default is the active group. Filter seats on the top of the windows. If data filtered, the searching is working on the filtered subset.
+
 25. **Gap — Import merge rules.** Conflict policy for the same ID with different `modifiedAt`, group-name collisions, links to items missing from the file, and settings merging.
+A: When import the item ID with fifferent modifiedAt, the newer is keept. When group-name collision is detected that means, the imported items shall be added to the collided old group. When link items are missing the link shall be dropped, by at the end of the import in a report shall be describe this. Generally: every collided item attributes shall be updated by the imported data.
+
 26. **Gap — Import limits and pre-import backup.** Maximum file size, how the automatic backup is delivered (download or kept in storage), and behaviour if the import fails after the backup.
+A: No file size max. The automatic backup is delivered: on storage), import fails after backup, the software shall be reloadthe backed up data.
+
 27. **Suggestion — Export reminder.** Show a "last exported" date in the status bar (local only), since clearing browser data also wipes the storage.
+A: As you suggested.
 
 **Platform, security and process**
 
 28. **Gap — Service worker role.** `service-worker.js` has only the toolbar button described. Confirm it holds no state and that it focuses the existing app tab if one is open.
+A: As you suggested.
+
 29. **Gap — Manifest specifics.** Permissions (`storage`, maybe `unlimitedStorage`), the CSP value, icon sizes and minimum Edge version are not stated. Are `tabs` or `activeTab` needed at all?
+A: Make it more clean please.
+
 30. **Gap — URL and colour handling.** Handling of scheme-less input (`example.com`), `rel="noopener noreferrer"` on opened links, and validating `color` values against a hex pattern on import so they cannot inject CSS.
+A: Yes, can not incecrt CSS.
+
 31. **Gap — Testing approach.** §16 lists HTML test pages but no runner or criteria. How are relationship invariants tested, and is there a ~1,000-item fixture for the §21 targets?
+A: As you suggested.
+
 32. **Gap — Acceptance criteria coverage.** No AC covers drag-and-drop cycle prevention, deleting a parent, group deletion, autosave, import validation failures, multi-tab behaviour or the §21 performance targets. AC-12 and AC-28 are too coarse to test.
+A: MAke it more clean please.
+
 33. **Gap — Terminology and sample IDs.** §2.1 and §26 say "Manager", while §16 and `CLAUDE.md` say "service"; §14.3 shows `StorageManager` but the module is `storage-service.js`. Examples use `todo-001` although IDs must come from `crypto.randomUUID()`. Pick one term.
+A: StorageManager is choosen.
+
 34. **Suggestion — Scope the first release.** Phases 1–5 already give a usable product. Consider making Phase 6 (drag-and-drop), adjustable tile sizes and the virtualised list optional for 1.0, and moving import/export earlier than Phase 7 to protect data while the schema is still changing.
+A: No, try to implement at the first time.
 
 *Cycle 1 result: 24 Gaps, 5 Questions, 5 Suggestions open. Waiting for owner answers before the next cycle.*
