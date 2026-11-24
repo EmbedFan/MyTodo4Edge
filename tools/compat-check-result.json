@@ -1,0 +1,49 @@
+{
+  "edgeVersion": "Edg/158.0.4370.33",
+  "extensionId": "blgbomidfmekdmabicomopmlmpioepom",
+  "check1": {
+    "manifestV3": true,
+    "locks": true,
+    "pluralRules": true,
+    "randomUUID": true,
+    "focusVisible": true,
+    "colorScheme": true
+  },
+  "check2": {
+    "found": 1,
+    "urlVisible": 1,
+    "focused": true,
+    "permissions": [
+      "storage",
+      "unlimitedStorage"
+    ]
+  },
+  "check3": {
+    "clicked": "clicked",
+    "newTargets": 1,
+    "fileTabOpened": false,
+    "urls": [
+      "edge://sync-confirmation-dialog/",
+      "chrome-extension://blgbomidfmekdmabicomopmlmpioepom/app/index.html",
+      "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold/_generated_background_page.html",
+      "chrome-extension://ncbjelpjchkpbikbpkcchkhkblodoama/_generated_background_page.html",
+      "chrome-extension://fikbjbembnmfhppjfnmfkahdhfohhjmg/_generated_background_page.html",
+      "chrome-extension://ihmafllikibpmigkcoadcmckbfhibefp/_generated_background_page.html",
+      "about:blank",
+      "chrome-extension://nkeimhogjdpnpccoofpliimaahmaaome/thunk.js",
+      "chrome-extension://ndcpkimcihhghdcddljkfmmjccdmcmof/background.rollup.js",
+      "chrome-extension://admccjkmockfdflocgggjfgdacdodkdf/background.js",
+      "chrome-extension://blgbomidfmekdmabicomopmlmpioepom/background/service-worker.js"
+    ]
+  },
+  "check4": [
+    "a-start",
+    "a-end",
+    "b"
+  ],
+  "check5": {
+    "fileWritten": true,
+    "content": "{\"test\":true}"
+  },
+  "check6": "fired in writer, area=local"
+}

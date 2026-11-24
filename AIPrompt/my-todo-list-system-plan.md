@@ -124,12 +124,12 @@ Proposed `manifest.json` baseline (resolved from review cycle 1, item 29; minimu
 
 | Check | Result | Workaround | Date |
 |---|---|---|---|
-| Minimum Edge version 110 | open | — | — |
-| Tab lookup without the `tabs` permission | open | add the `tabs` permission (accepted) | — |
-| `file:` links from an extension page | open | keep Open with an explanation, plus Copy path | — |
-| `navigator.locks` in an extension page | open | fall back to a lock under a `meta.lock` key with an expiry time | — |
-| Export through an anchor download | open | — | — |
-| `storage.onChanged` in the writing tab | open | revision and writer-id guard (14.4) | — |
+| Minimum Edge version 110 | pass: Manifest V3, `navigator.locks`, `Intl.PluralRules`, `crypto.randomUUID`, `:focus-visible` and `prefers-color-scheme` all work in Edge 158 (`tools/compat-check.mjs`); all of them are documented as available since Chromium 99 or earlier, so 110 is safe. Not run on a real Edge 110. | — | 2026-11-24 |
+| Tab lookup without the `tabs` permission | pass: `chrome.tabs.query({url})` finds the app tab and returns its `url`, and `tabs.update` plus `windows.update` focus it, with only `storage` and `unlimitedStorage` granted | the `tabs` permission is not needed | 2026-11-24 |
+| `file:` links from an extension page | blocked by default: a click on `<a href="file:///…" target="_blank">` opens no tab ("Allow access to file URLs" is off) | keep Open with the explanation of "Allow access to file URLs", plus Copy path | 2026-11-24 |
+| `navigator.locks` in an extension page | pass: present, two requests for one name run one after the other | the `meta.lock` fallback is still built for safety | 2026-11-24 |
+| Export through an anchor download | pass: Blob + `<a download>` wrote the file without the `downloads` permission | — | 2026-11-24 |
+| `storage.onChanged` in the writing tab | fires in the writing tab too (area `local`) | revision and writer-id guard (14.4) is required | 2026-11-24 |
 
 ---
 
@@ -925,6 +925,7 @@ const EVENTS = {
     GROUP_DELETED: "group:deleted",
     VIEW_CHANGED: "view:changed",
     STORAGE_SYNCED: "storage:synced",
+    SETTINGS_CHANGED: "settings:changed",   // added in feature 1.9: settings changed here or in another tab
     UNDO_PERFORMED: "undo:performed",
     IMPORT_COMPLETED: "import:completed"
 };
@@ -1052,6 +1053,7 @@ Resolved from review cycle 1, item 31.
 - **Tests never touch real data:** `StorageManager` receives a storage adapter. The application passes the real `chrome.storage.local` adapter; tests pass an in-memory adapter. A test page refuses to run with the real adapter and shows the banner "Test page is not allowed to use real data". Test pages also show a "TEST MODE" label.
 - **Manual checklist (cycle 8, item 4):** `extension/tests/manual-checklist.md` has one numbered section per `[manual]` acceptance criterion with steps (under two minutes each), the expected result, and columns "last run", "result" and "tester". It is run before each release and after each phase for the criteria that phase delivers.
 - **Simulating two tabs (cycle 10, item 4):** the in-memory adapter includes a lock with a timeout and an event emitter that behaves like `chrome.storage.onChanged` (it fires for every writer, including the one that wrote). Tests may create two `StorageManager` instances on the same adapter to simulate two tabs, and a `simulateDelay()` helper makes lock timeouts and write failures testable. The tests for AC-38, AC-48, AC-49 and AC-67 use this setup.
+- **Measured early on the fixture (Phase 1, feature 1.15, `node tools/measure-fixture.mjs`; Edge 158, real `chrome.storage.local`, throw-away profile, 1,000 items, 2.1 MB, median of 7 runs):** load of everything 50–115 ms; one `StorageManager` edit (lock, validation, undo entry, ONE write of the whole `todos` key) about 400 ms, of which about 400 ms is the storage write itself (a bare `set` of a changed 2.1 MB value takes about 200 ms; a write of an unchanged value is skipped by the browser and takes about 90 ms); undo of one step about 400 ms; deleting about 200 items with their subtrees and undoing it about 1 s; integrity check 30 ms (`findProblems` 4 ms); cloning all TODOs for the relationship rules 14 ms; a prefix search over title, comments and URLs of all items 75–90 ms (normalising all text once costs about 70 ms, so the search index of Phase 4 should keep the normalised text). The UI thread stays free (a frame after the work takes 1–2 ms). **Finding for AC-41:** the single-key design makes every save cost about 0.4 s at this size, above the 200 ms "change group" target; this is acceptable for the non-blocking "Save item" target but must be re-measured in Phase 7. If it stays above target, the options are, in order: a smaller realistic data set check (the fixture has comments up to 20,000 characters), writing the `todos` key less often (coalescing), and, as a last resort, splitting `todos` into a few chunk keys inside the same `set` call (still atomic).
 
 ---
 

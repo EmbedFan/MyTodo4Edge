@@ -1,0 +1,39 @@
+/* Dialog skeleton; real dialogs arrive with the features that use them. */
+dialog {
+    background: var(--bg-raised);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    max-width: min(520px, 90vw);
+}
+
+dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+/* Safe-mode screen */
+.safe-mode { max-width: 640px; margin: 48px auto; padding: 24px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 8px; }
+.safe-mode h1 { font-size: 1.3rem; margin-bottom: 12px; }
+.safe-mode-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 16px 0; }
+.safe-mode-confirm { padding: 12px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 4px; }
+.safe-mode-confirm[hidden] { display: none; }
+.safe-mode-details { margin-top: 12px; color: var(--text-muted); }
+.safe-mode-status { color: var(--text); }
+.safe-mode-error { color: var(--text); font-weight: 600; }
+
+/* Banners (persistent) and toasts (8 seconds) */
+.banner-host:empty { display: none; }
+.banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px;
+    background: var(--warning-bg); color: var(--on-warning); border-bottom: 1px solid var(--border); }
+.banner-status { background: var(--bg-surface); color: var(--text); }
+.banner-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+.banner button { color: var(--text); }
+.banner button.primary { color: var(--on-accent); }
+
+.toast-host { position: fixed; left: 12px; bottom: 44px; z-index: 20; display: flex; flex-direction: column; gap: 8px; max-width: min(480px, calc(100vw - 24px)); }
+.toast { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--bg-raised); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 2px 8px rgb(0 0 0 / 0.25); }
+.toast-text { flex: 1 1 auto; overflow-wrap: anywhere; }
+.toast-action { font-weight: 600; }
+.toast-close { border: 0; background: transparent; padding: 2px 8px; font-size: 18px; line-height: 1; }

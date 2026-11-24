@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Export icons</title></head>
+<body>
+<p>Draws the icon on a native canvas and offers the four PNG sizes for download. Save them to <code>extension/assets/icons/</code>.</p>
+<div id="out"></div>
+<script>
+function draw(size) {
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    const g = c.getContext("2d");
+    const s = size / 128;
+    const r = 26 * s, x = 8 * s, w = 112 * s;
+    g.fillStyle = "#0f6cbd";
+    g.beginPath();
+    g.roundRect(x, x, w, w, r);
+    g.fill();
+    g.strokeStyle = "#ffffff";
+    g.lineWidth = 16 * s;
+    g.lineCap = g.lineJoin = "round";
+    g.beginPath();
+    g.moveTo(34 * s, 66 * s); g.lineTo(56 * s, 88 * s); g.lineTo(96 * s, 42 * s);
+    g.stroke();
+    return c;
+}
+for (const size of [16, 32, 48, 128]) {
+    const a = document.createElement("a");
+    a.textContent = "icon-" + size + ".png";
+    a.download = "icon-" + size + ".png";
+    a.href = draw(size).toDataURL("image/png");
+    a.style.display = "block";
+    document.getElementById("out").append(a);
+}
+</script>
+</body>
+</html>

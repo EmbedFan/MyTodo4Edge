@@ -1,0 +1,73 @@
+/* Theme tokens. Light is the default; dark follows the system. Every text/background pair
+   listed in tests/theme.checks.mjs must reach 4.5:1. */
+:root {
+    color-scheme: light dark;
+
+    --bg-page: #ffffff;
+    --bg-surface: #f3f3f3;
+    --bg-raised: #ffffff;
+    --border: #8a8a8a;
+    --border-subtle: #d1d1d1;
+    --text: #1b1b1b;
+    --text-muted: #595959;
+    --accent: #0f6cbd;
+    --on-accent: #ffffff;
+    --focus: #0f6cbd;
+    --warning-bg: #fff4ce;
+    --on-warning: #4d3b00;
+
+    /* Default palettes for new items, groups and views (pastels). Text color is chosen automatically. */
+    --palette-1: #f8d7da;
+    --palette-2: #fde7c8;
+    --palette-3: #fff3b0;
+    --palette-4: #d4edda;
+    --palette-5: #cfeaf4;
+    --palette-6: #d6dcf5;
+    --palette-7: #e8d5f2;
+    --palette-8: #e2e2e2;
+
+    /* Priority and state indicators have their own fixed background and a text label. */
+    --priority-0-bg: #e0e0e0; --priority-0-text: #1b1b1b;
+    --priority-1-bg: #cfe8cf; --priority-1-text: #14380f;
+    --priority-2-bg: #cfe0f5; --priority-2-text: #0c2d57;
+    --priority-3-bg: #ffd9a8; --priority-3-text: #4a2800;
+    --priority-4-bg: #b3261e; --priority-4-text: #ffffff;
+    --state-new-bg: #cfe0f5; --state-new-text: #0c2d57;
+    --state-opened-bg: #fff3b0; --state-opened-text: #3d3300;
+    --state-done-bg: #cfe8cf; --state-done-text: #14380f;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg-page: #1c1c1c;
+        --bg-surface: #272727;
+        --bg-raised: #323232;
+        --border: #8f8f8f;
+        --border-subtle: #444444;
+        --text: #f2f2f2;
+        --text-muted: #c2c2c2;
+        --accent: #479ef5;
+        --on-accent: #0a0a0a;
+        --focus: #77b7f7;
+        --warning-bg: #4d3b00;
+        --on-warning: #fff4ce;
+
+        --palette-1: #6b3a40;
+        --palette-2: #6b5030;
+        --palette-3: #675d27;
+        --palette-4: #35603d;
+        --palette-5: #2f5866;
+        --palette-6: #3d4670;
+        --palette-7: #5a3d6b;
+        --palette-8: #4a4a4a;
+
+        --priority-0-bg: #4a4a4a; --priority-0-text: #f2f2f2;
+        --priority-1-bg: #2f5a35; --priority-1-text: #e4f6e4;
+        --priority-2-bg: #2f4a75; --priority-2-text: #e1ecfb;
+        --priority-3-bg: #8a5200; --priority-3-text: #fff1de;
+        --priority-4-bg: #e5534b; --priority-4-text: #1a0000;
+        --state-new-bg: #2f4a75; --state-new-text: #e1ecfb;
+        --state-opened-bg: #6e5f00; --state-opened-text: #fff8d1;
+        --state-done-bg: #2f5a35; --state-done-text: #e4f6e4;
+    }
+}

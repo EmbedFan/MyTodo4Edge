@@ -4,12 +4,23 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository state
 
-This directory currently contains **no code**, only planning documents:
+Phase 1 (Epic 1, TASK-0005 in IssueDeck project `todo-edge`) is implemented in `extension/`; the plan is still the source of truth for everything else:
 
-- `AIPrompt/my-todo-list-system-plan.md` — the system plan (26 sections plus review Q&A) for "My TODO List", a Microsoft Edge browser extension.
-- `AIPrompt/my-todo-list-system-plan-ori.md` — the original copy of the plan. Treat `my-todo-list-system-plan.md` as the working copy and leave the `-ori` file untouched.
+- `AIPrompt/my-todo-list-system-plan.md` — the system plan (26 sections plus review Q&A). Treat it as the working copy and leave `AIPrompt/my-todo-list-system-plan-ori.md` untouched. `AIPrompt/breakdown-outline.md` is the feature breakdown (Epics 1–7).
+- `extension/` — the shipped extension (manifest, `background/`, `app/`, `_locales/`, `assets/`, `tests/`). No third-party code.
+- `tools/` — development-only scripts (Node, PowerShell), not shipped.
 
-There is no build, lint, or test tooling yet. The plan's recommended next step is a detailed technical spec (data model, storage operations, relationship validation, UI component interfaces) before implementation. Phases are in plan §22; the recommended build order is in §26.
+Phase 1 delivered: manifest/service worker, layout shell and theme, utilities and i18n, models and validation, pure relationship rules, `StorageManager` (transaction, lock, undo entries, revision guard), `SettingsManager`, startup (first start, migration, integrity check), safe-mode screen, `UndoManager` and header controls, toast/banner/live regions, dialog and ARIA helpers, fixture generator, error handler, hint strip. Phases 2–7 (items, groups, import/export, table/tiles, relationships UI, drag and drop, release) are not built yet.
+
+## Commands
+
+- Unit tests without a browser: `node extension/tests/run-node.mjs`
+- The same suites plus the DOM tests in headless Edge (extension loaded): `node tools/run-tests.mjs`. By hand: load `extension/` unpacked, open `chrome-extension://<id>/tests/test-runner.html`. Test pages show a red TEST MODE label, use an in-memory storage adapter and block the real `chrome.storage.local`.
+- Real-Edge checks in throw-away profiles (never your own profile): `tools/persistence-check.mjs`, `safe-mode-check.mjs`, `first-start-check.mjs`, `error-check.mjs`, `compat-check.mjs`, `measure-fixture.mjs`, `screenshot.mjs <outDir>`.
+- Manual checks: `extension/tests/manual-checklist.md` (one section per feature, results table per section).
+- Icons: `tools/make-icons.ps1` renders the PNGs from the same drawing as `assets/icons/icon.svg`.
+
+Conventions in the code: components never touch storage; every change is one `StorageManager.transaction` (rules from `core/relationship-rules.js` work in place on `tx.workingTodos()` and report changed ids); all user-visible text is in `_locales/en/messages.json` and set as text; `core/chrome-adapter.js` is the only file that calls `chrome.storage`. A test (AC-72) enforces the last rule.
 
 ## Planned architecture (from the plan)
 

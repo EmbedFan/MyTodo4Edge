@@ -1,0 +1,73 @@
+.app {
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    height: 100%;
+}
+
+.app-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.app-header h1 { flex: 0 0 auto; margin-right: auto; letter-spacing: 0.04em; text-transform: uppercase; }
+.app-header input[type="search"] { width: 240px; padding: 4px 8px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 4px; }
+
+/* Four areas separated by draggable separators. Widths are CSS variables set by core/layout.js. */
+.app-body {
+    --w-sidebar: 220px;
+    --w-editor: 380px;
+    --w-related: 240px;
+    display: grid;
+    grid-template-columns: var(--w-sidebar) 6px minmax(0, 1fr) 6px var(--w-editor) 6px var(--w-related);
+    min-height: 0;
+}
+
+.app-body[data-selection="none"] { grid-template-columns: var(--w-sidebar) 6px minmax(0, 1fr); }
+.app-body[data-selection="none"] > .editor,
+.app-body[data-selection="none"] > .related,
+.app-body[data-selection="none"] > .separator[data-target="editor"],
+.app-body[data-selection="none"] > .separator[data-target="related"] { display: none; }
+
+.area { min-width: 0; overflow: auto; padding: 8px 12px; background: var(--bg-page); }
+.sidebar { background: var(--bg-surface); }
+
+.area > h2 { margin-bottom: 8px; text-transform: uppercase; font-size: 12px; letter-spacing: 0.06em; color: var(--text-muted); }
+.placeholder { color: var(--text-muted); }
+
+.separator {
+    cursor: col-resize;
+    background: var(--border-subtle);
+    border: 0;
+    padding: 0;
+    border-radius: 0;
+}
+
+.separator:hover, .separator:focus-visible { background: var(--accent); }
+
+.status-bar {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 12px;
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border-subtle);
+    color: var(--text-muted);
+}
+
+/* Undo button with its history menu */
+.undo-group { position: relative; display: inline-flex; }
+.undo-group #undo { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.undo-group #undo-history { border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; padding: 4px 8px; }
+#undo-menu { position: absolute; top: 100%; right: 0; z-index: 10; min-width: 280px; max-width: 420px; max-height: 60vh; overflow: auto;
+    background: var(--bg-raised); border: 1px solid var(--border); border-radius: 4px; padding: 4px; margin-top: 4px; }
+#undo-menu[hidden] { display: none; }
+#undo-menu button { display: block; width: 100%; text-align: left; border: 0; background: transparent; border-radius: 4px; }
+#undo-menu button:hover, #undo-menu button:focus-visible { background: var(--bg-surface); }
+#undo-menu .undo-more { display: block; color: var(--text-muted); font-size: 12px; }
+
+/* Save status in the status bar */
+#save-status[data-state="failed"] { color: var(--text); font-weight: 600; }
+#save-status[data-state="unsaved"] { color: var(--text); }
