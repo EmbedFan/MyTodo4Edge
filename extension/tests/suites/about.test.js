@@ -133,7 +133,7 @@ if (!isBrowser) {
             assert.ok(announced.includes("Could not copy the diagnostics."));
 
             const groupsShown = [...dialog.element.querySelectorAll(".shortcut-group h4")].map((h) => h.textContent);
-            assert.deepEqual(groupsShown, ["Everywhere", "Groups and views (sidebar)", "Editor and layout", "Menus"]);
+            assert.deepEqual(groupsShown, ["Everywhere", "Groups and views (sidebar)", "Items (list and tiles)", "Editor and layout", "Menus"]);
             assert.ok([...dialog.element.querySelectorAll(".shortcut-list dt")].some((dt) => dt.textContent.replace(/\s+/g, "") === "CtrlS"));
             assert.ok(dialog.element.querySelectorAll(".shortcut-list kbd").length > 15, "keys are shown as keys");
         } finally { dialog.close(); opener.remove(); document.querySelectorAll("dialog").forEach((d) => d.remove()); }

@@ -34,7 +34,7 @@ const fieldsOf = (todo) => ({ title: todo.title, comments: todo.comments, state:
 // onChange(): called when the open item, the draft title or the unsaved state changes (the browser tab title follows it).
 export function createEditor({
     host, appBody, todos, settings, events, groups = null, onMove = null,
-    announce = () => {}, saveStatus = null, notifier = null, recovery = null, doc = document, win = window,
+    announce = () => {}, breadcrumb = null, relations = null, saveStatus = null, notifier = null, recovery = null, doc = document, win = window,
     timers, confirmInvalid = askAboutInvalidDraft, compare = openCompareDialog, onDelete = null, onDuplicate = null, onChange = () => {}
 }) {
     let currentId = null;
@@ -168,7 +168,7 @@ export function createEditor({
             state.disabled = true;
             state.title = tooltip;
             stateExtra.push(h("p", { class: "editor-hint", id: "editor-state-hint" }, tooltip, " ",
-                h("button", { type: "button", class: "link-button editor-open-parent", onclick: () => events.emit(EVENTS.TODO_SELECTED, { id: closer.id }) }, t("closedByParentOpen", [closer.title]))));
+                h("button", { type: "button", class: "link-button editor-open-parent", onclick: () => events.emit(EVENTS.TODO_SELECTED, { id: closer.id, follow: true }) }, t("closedByParentOpen", [closer.title]))));
             state.setAttribute("aria-describedby", "editor-state-hint");
         }
         const priority = h("select", { id: "editor-priority", class: "editor-select" }, PRIORITY_LIST.map((p) => h("option", { value: p }, t(`priority${p}`))));
@@ -229,12 +229,14 @@ export function createEditor({
         if (onDelete) actions.append(h("button", { type: "button", class: "danger editor-delete", onclick: (event) => onDelete(currentId, { opener: event.currentTarget }) }, t("deleteButton")));
         actions.append(indicator);
         body.append(
+            breadcrumb ? breadcrumb(todo) : null,
             field(t("editorTitleLabel"), [title, titleError], "editor-title"),
             h("div", { class: "editor-row" }, field(t("editorStateLabel"), [state, ...stateExtra], "editor-state"), field(t("editorPriorityLabel"), priority, "editor-priority")),
             groupField,
             h("div", { class: "editor-field" }, h("h3", { class: "section-title" }, t("colorSectionTitle")), colorHost),
             field(t("editorCommentsLabel"), comments, "editor-comments"),
             h("div", { class: "editor-field" }, urlHost),
+            relations ? relations(todo) : null,
             actions);
         return { title, titleError, state, priority, comments, indicator, save, conflictBar, group: groupSelect, fillGroups };
     }
@@ -395,6 +397,13 @@ export function createEditor({
         if (!autosaver.isDirty() && !deepEqual(stored, shown)) show(currentId);
     }
     for (const name of [EVENTS.UNDO_PERFORMED, EVENTS.TODO_DELETED]) subscriptions.push(events.on(name, refreshFromStore));
+    // A relationship change of this tab (a link, a parent, a subitem) touches the open item without redrawing it: the editor only takes
+    // over the stored version as its base, so that it is not mistaken for another tab's change later.
+    subscriptions.push(events.on(EVENTS.TODO_UPDATED, (detail) => {
+        if (currentId === null || !(detail.ids ?? [detail.id]).includes(currentId)) return;
+        const stored = todos.get(currentId);
+        if (stored && detail.fields?.some((f) => f === "parentId" || f === "linkedItemIds")) { shown = stored; hadRelations = stored.parentId !== null || stored.linkedItemIds.length > 0 || todos.childCount(currentId) > 0; }
+    }));
 
     // Another tab saved something. Only the open item matters here.
     function onSynced() {

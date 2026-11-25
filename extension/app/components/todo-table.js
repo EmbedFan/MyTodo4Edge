@@ -18,18 +18,18 @@ const SORTABLE = { title: "title", priority: "priority", state: "state", modifie
 const HEADER_KEYS = { color: "tableColColor", title: "tableColTitle", priority: "tableColPriority", state: "tableColState", modified: "tableColModified", links: "tableColLinks", [GROUP_COLUMN]: "tableColGroup" };
 const stateLabel = (state) => t(`state${state[0].toUpperCase()}${state.slice(1)}`);
 const REFRESH = [EVENTS.TODO_CREATED, EVENTS.TODO_UPDATED, EVENTS.TODO_DELETED, EVENTS.STORAGE_SYNCED, EVENTS.UNDO_PERFORMED, EVENTS.VIEW_CHANGED, EVENTS.TODO_MOVED,
-    EVENTS.GROUP_DELETED, EVENTS.GROUP_UPDATED, EVENTS.LAYOUT_CHANGED];
+    EVENTS.GROUP_DELETED, EVENTS.GROUP_UPDATED, EVENTS.LAYOUT_CHANGED, EVENTS.FIND_CHANGED];
 
 // host: the workspace element; source(): the items to show (after the view and the filters); viewLayout: core/view-layout;
 // groups: StorageManager-like { getGroup(id), getGroups() } for the group names and the manual order of groups; onHeaderMenu(event, anchor): opens the column menu.
 // options: nested (true: subitems under their parent), rowsFor(items, layout): replaces the row building (filters and search of 4.4).
-export function createTodoTable({ host, todos, storage, events, source, viewLayout, nested = false, rowsFor = null, onHeaderMenu = null, onRows = () => {}, emptyKey = "workspaceEmpty" }) {
+export function createTodoTable({ host, todos, storage, events, source, viewLayout, nested = false, rowsFor = null, onHeaderMenu = null, onPreview = null, onActionMenu = null, onDelete = null, dragSource = null, dropTarget = null, onRows = () => {}, emptyKey = "workspaceEmpty" }) {
     let selectedId = null;
     let columnsNow = [];
     const wrap = h("div", { class: "todo-table", role: "treegrid", "aria-label": t("tableLabel") });
     const head = h("div", { class: "todo-head", role: "row" });
     const body = h("div", { class: "todo-body" });
-    const empty = h("p", { class: "placeholder" }, t(emptyKey));
+    const empty = h("p", { class: "placeholder" }, emptyKey === null ? "" : t(emptyKey));
     wrap.append(head, body);
     host.append(wrap, empty);
 
@@ -120,7 +120,8 @@ export function createTodoTable({ host, todos, storage, events, source, viewLayo
                 const badge = nested && row.matchInside > 0 ? h("span", { class: "match-badge" }, t(row.matchInside === 1 ? "tableMatchInsideOne" : "tableMatchInsideOther", [String(row.matchInside)])) : null;
                 const text = h("span", { class: "item-title", title: todo.title }, todo.title);
                 const inner = h("div", { class: "title-inner", style: nested ? `padding-inline-start: ${row.depth * 20}px` : null }, toggle, text, badge);
-                return h("div", { class: "cell cell-title", role: "gridcell" }, inner);
+                const more = onActionMenu ? h("button", { type: "button", class: "row-actions", tabindex: "-1", "aria-haspopup": "menu", "aria-label": t("rowActions", [todo.title]), onclick: (event) => { event.stopPropagation(); onActionMenu(todo.id, event.currentTarget, event.currentTarget.closest(".item-row")); } }, "⋯") : null;
+                return h("div", { class: "cell cell-title", role: "gridcell" }, inner, more);
             }
             case "priority": return h("div", { class: "cell", role: "gridcell" }, h("span", { class: "pill", dataset: { priority: todo.priority } }, t(`priority${todo.priority}`)));
             case "state": return h("div", { class: "cell", role: "gridcell" }, h("span", { class: "pill", dataset: { state: todo.state } }, stateLabel(todo.state)));
@@ -139,8 +140,13 @@ export function createTodoTable({ host, todos, storage, events, source, viewLayo
             "aria-level": String(row.depth + 1), "aria-rowindex": String(index + 2), "aria-selected": String(selected),
             "aria-expanded": nested && row.hasChildren ? String(row.expanded) : null,
             "aria-label": t("itemListOpen", [todo.title]), tabindex: todo.id === tabStopId ? "0" : "-1",
-            onclick: () => select(todo.id)
+            onclick: () => select(todo.id),
+            // Right-click: the read-only preview near the pointer. Shift+right-click is left to the action menu (feature 4.6).
+            // Right-click: the read-only preview; Shift+right-click: the action menu (feature 4.6).
+            oncontextmenu: (event) => { const handler = event.shiftKey ? onActionMenu : onPreview; if (!handler) return; event.preventDefault(); handler(todo.id, { x: event.clientX, y: event.clientY }, el); }
         }, columnsNow.map((column) => cell(column, todo, row)));
+        dragSource?.(el, todo.id, row);
+        dropTarget?.(el, todo.id, row);
         return el;
     }
 
@@ -164,7 +170,7 @@ export function createTodoTable({ host, todos, storage, events, source, viewLayo
         wrap.setAttribute("aria-rowcount", String(rows.length + 1));
         clear(body).append(...rows.map((row, index) => rowElement(row, index, tabStop)));
         if (focused) body.querySelector(`[data-id="${CSS.escape(focused)}"]`)?.focus();
-        empty.hidden = rows.length > 0;
+        empty.hidden = emptyKey === null || rows.length > 0;
         wrap.hidden = false;
         onRows(rows, items);
     }
@@ -198,6 +204,9 @@ export function createTodoTable({ host, todos, storage, events, source, viewLayo
         else if (event.key === "Home") move(0);
         else if (event.key === "End") move(rows.length - 1);
         else if (event.key === "Enter") { event.preventDefault(); select(row.dataset.id); focusItem(row.dataset.id); }
+        else if (onActionMenu && (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey))) { event.preventDefault(); onActionMenu(row.dataset.id, row, row); }
+        else if (event.key === "Delete" && onDelete) { event.preventDefault(); onDelete(row.dataset.id, row); }          // always with the confirmation of the delete flow
+        else if (event.key === " " && onPreview) { event.preventDefault(); onPreview(row.dataset.id, row, row); }
         else if (nested && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {
             const info = lastRows.find((r) => r.todo.id === row.dataset.id);
             if (!info) return;

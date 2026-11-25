@@ -88,6 +88,21 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--border); bo
 .settings-dialog .dialog-actions { justify-content: space-between; }
 [aria-invalid="true"] { border-style: dashed; border-color: var(--text); }
 
+/* Preview (feature 4.5) */
+.todo-preview { position: fixed; margin: 0; inset: auto; width: min(420px, 94vw); max-height: min(80vh, 640px); overflow: auto; padding: 12px 14px; }
+.todo-preview .preview-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.todo-preview h2 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.todo-preview h3 { margin: 10px 0 4px; font-size: 12px; text-transform: uppercase; opacity: 0.75; }
+.todo-preview .preview-x { background: transparent; border: 0; font-size: 20px; line-height: 1; cursor: pointer; }
+.todo-preview .preview-breadcrumb { margin: 4px 0 8px; font-size: 12px; opacity: 0.8; overflow-wrap: anywhere; }
+.todo-preview .preview-facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 0; }
+.todo-preview .preview-facts dt { opacity: 0.75; } .todo-preview .preview-facts dd { margin: 0; }
+.todo-preview .preview-comments { max-height: 140px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--border); border-radius: 4px; padding: 6px; }
+.todo-preview ul { list-style: none; margin: 0; padding: 0; }
+.todo-preview li[hidden] { display: none; }
+.todo-preview .preview-item { background: transparent; border: 0; padding: 2px 0; text-align: start; cursor: pointer; color: inherit; }
+.todo-preview .preview-hint { margin: 10px 0 0; font-size: 12px; opacity: 0.75; }
+
 /* Duplicate dialog (feature 2.9) */
 .duplicate-option { margin: 8px 0; }
 .duplicate-option label { margin-left: 4px; font-weight: 600; }

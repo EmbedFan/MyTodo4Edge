@@ -44,5 +44,6 @@ export const EVENTS = Object.freeze({
     UNDO_PERFORMED: "undo:performed",
     IMPORT_COMPLETED: "import:completed",
     EXPORT_COMPLETED: "export:completed",
-    LAYOUT_CHANGED: "layout:changed"
+    LAYOUT_CHANGED: "layout:changed",
+    FIND_CHANGED: "find:changed"
 });

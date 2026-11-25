@@ -3,6 +3,7 @@
 // Every operation is ONE StorageManager.transaction (validated, written in one batch, one undo step).
 // No physical group is protected: "Inbox" is only the initial default group. The virtual views (All Items, Opened, New, Done)
 // are not groups and are customized through SettingsManager.
+import { placeBefore } from "../core/sort-order.js";
 import { EVENTS, LIMITS } from "../core/constants.js";
 import { eventBus } from "../core/event-bus.js";
 import { createGroup } from "../models/group-model.js";
@@ -107,6 +108,26 @@ export class GroupManager {
         }, { label: t("undoLabelGroupMove", [groups[index].name]) });
         this.#events.emit(EVENTS.GROUP_UPDATED, { id, fields: ["sortOrder"] });
         return { ok: true };
+    }
+
+    // Puts a group in front of another one (beforeId; null: at the end): gap-based sortOrder, so only this group is written; when no integer
+    // gap is left the groups are renumbered with step 1024 in the same write. One transaction, one undo step (drag and drop, feature 6.6).
+    // Returns { ok: true, moved } (moved: false when it already is there) or { ok: false, reason: "notFound" }.
+    async reorder(id, beforeId = null) {
+        const group = this.get(id);
+        if (!group) return { ok: false, reason: "notFound" };
+        if (beforeId !== null && !this.get(beforeId)) return { ok: false, reason: "notFound" };
+        const others = this.list().filter((g) => g.id !== id);
+        const current = this.list().findIndex((g) => g.id === id);
+        const at = beforeId === null ? others.length : others.findIndex((g) => g.id === beforeId);
+        if (at === current) return { ok: true, moved: false };
+        const { order, renumber } = placeBefore(others, beforeId);
+        await this.#storage.transaction((tx) => {
+            tx.putGroup({ ...tx.getGroup(id), sortOrder: order });
+            if (renumber) for (const [otherId, position] of renumber) tx.putGroup({ ...tx.getGroup(otherId), sortOrder: position }, { touch: false });
+        }, { label: t("undoLabelGroupMove", [group.name]) });
+        this.#events.emit(EVENTS.GROUP_UPDATED, { id, fields: ["sortOrder"] });
+        return { ok: true, moved: true };
     }
 
     // ---------------------------------------------------------------- deleting

@@ -15,7 +15,7 @@ import { isValidColor } from "../utils/validation.js";
 
 const EXCERPT_MAX = 160;
 const REFRESH = [EVENTS.TODO_CREATED, EVENTS.TODO_UPDATED, EVENTS.TODO_DELETED, EVENTS.STORAGE_SYNCED, EVENTS.UNDO_PERFORMED, EVENTS.VIEW_CHANGED, EVENTS.TODO_MOVED,
-    EVENTS.GROUP_DELETED, EVENTS.GROUP_UPDATED, EVENTS.LAYOUT_CHANGED];
+    EVENTS.GROUP_DELETED, EVENTS.GROUP_UPDATED, EVENTS.LAYOUT_CHANGED, EVENTS.FIND_CHANGED];
 const stateLabel = (state) => t(`state${state[0].toUpperCase()}${state.slice(1)}`);
 
 // The comment excerpt: whitespace collapsed, cut with an ellipsis. Plain text only.
@@ -27,12 +27,12 @@ export function excerptOf(comments, max = EXCERPT_MAX) {
 
 // host: the element to fill; source(): the items to show; viewLayout: core/view-layout; settings: SettingsManager (tile size);
 // activeView: core/active-view (switching to a group); rowsFor(items, layout): filters and search (4.4) may replace the order.
-export function createTodoTiles({ host, todos, storage, events, source, viewLayout, settings, activeView, rowsFor = null, onRows = () => {}, emptyKey = "workspaceEmpty" }) {
+export function createTodoTiles({ host, todos, storage, events, source, viewLayout, settings, activeView, rowsFor = null, onPreview = null, onActionMenu = null, onDelete = null, dragSource = null, dropTarget = null, onRows = () => {}, emptyKey = "workspaceEmpty" }) {
     let selectedId = null;
     let activeId = null;
     let lastRows = [];
     const grid = h("div", { class: "todo-tiles", role: "listbox", tabindex: "0", "aria-label": t("tilesLabel") });
-    const empty = h("p", { class: "placeholder" }, t(emptyKey));
+    const empty = h("p", { class: "placeholder" }, emptyKey === null ? "" : t(emptyKey));
     host.append(grid, empty);
 
     function tile(row, virtual) {
@@ -47,13 +47,17 @@ export function createTodoTiles({ host, todos, storage, events, source, viewLayo
         const el = h("div", {
             class: `item-row tile${todo.id === selectedId ? " is-selected" : ""}${color ? " has-color" : ""}`, role: "option", id: `tile-${todo.id}`, dataset: { id: todo.id },
             "aria-selected": String(todo.id === selectedId), "aria-label": t("itemListOpen", [todo.title]),
-            onclick: () => { activeId = todo.id; select(todo.id); }
+            onclick: () => { activeId = todo.id; select(todo.id); },
+            oncontextmenu: (event) => { const handler = event.shiftKey ? onActionMenu : onPreview; if (!handler) return; event.preventDefault(); handler(todo.id, { x: event.clientX, y: event.clientY }, el); }
         },
             h("div", { class: "tile-title item-title", title: todo.title }, todo.title),
             h("div", { class: "tile-pills" }, h("span", { class: "pill", dataset: { priority: todo.priority } }, t(`priority${todo.priority}`)), h("span", { class: "pill", dataset: { state: todo.state } }, stateLabel(todo.state))),
             excerpt ? h("p", { class: "tile-excerpt" }, excerpt) : null,
             h("div", { class: "tile-foot" }, counts,
                 virtual ? h("button", { type: "button", class: "tile-group", tabindex: "-1", title: t("tileGroupShow", [storage.getGroup(todo.groupId)?.name ?? ""]), onclick: (event) => { event.stopPropagation(); activeView.set(groupViewKey(todo.groupId)); select(todo.id); } }, storage.getGroup(todo.groupId)?.name ?? "") : null));
+        if (onActionMenu) el.append(h("button", { type: "button", class: "row-actions", tabindex: "-1", "aria-haspopup": "menu", "aria-label": t("rowActions", [todo.title]), onclick: (event) => { event.stopPropagation(); onActionMenu(todo.id, event.currentTarget, grid); } }, "⋯"));
+        dragSource?.(el, todo.id, row);
+        dropTarget?.(el, todo.id, row);
         if (color) { el.style.backgroundColor = color; el.style.color = textColorFor(color); }
         return el;
     }
@@ -77,7 +81,7 @@ export function createTodoTiles({ host, todos, storage, events, source, viewLayo
         clear(grid).append(...rows.map((row) => tile(row, layout.virtual)));
         grid.setAttribute("aria-activedescendant", activeId ? `tile-${activeId}` : "");
         grid.querySelector(`#tile-${CSS.escape(activeId ?? "")}`)?.classList.add("is-active");
-        empty.hidden = rows.length > 0;
+        empty.hidden = emptyKey === null || rows.length > 0;
         grid.hidden = rows.length === 0;
         if (focused && rows.length > 0) grid.focus();
         onRows(rows, items);
@@ -122,6 +126,9 @@ export function createTodoTiles({ host, todos, storage, events, source, viewLayo
         else if (event.key === "Home") { event.preventDefault(); const first = grid.querySelector(".tile"); if (first) setActive(first.dataset.id); }
         else if (event.key === "End") { event.preventDefault(); const all = grid.querySelectorAll(".tile"); if (all.length) setActive(all[all.length - 1].dataset.id); }
         else if (event.key === "Enter" && activeId) { event.preventDefault(); select(activeId); }
+        else if (onActionMenu && activeId && (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey))) { event.preventDefault(); onActionMenu(activeId, grid.querySelector(`#tile-${CSS.escape(activeId)}`) ?? grid, grid); }
+        else if (event.key === "Delete" && activeId && onDelete) { event.preventDefault(); onDelete(activeId, grid.querySelector(`#tile-${CSS.escape(activeId)}`) ?? grid); }
+        else if (event.key === " " && activeId && onPreview) { event.preventDefault(); onPreview(activeId, grid.querySelector(`#tile-${CSS.escape(activeId)}`) ?? grid, grid); }
     });
 
     // After a delete: the tile that moved into the place, else the last one, else the area itself.

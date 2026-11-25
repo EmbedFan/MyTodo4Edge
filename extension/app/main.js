@@ -12,6 +12,24 @@ import { UndoManager } from "./managers/undo-manager.js";
 import { TodoManager } from "./managers/todo-manager.js";
 import { createTodoTable } from "./components/todo-table.js";
 import { createViewToolbar } from "./components/view-toolbar.js";
+import { createFindBar } from "./components/find-bar.js";
+import { createPreview } from "./components/todo-preview.js";
+import { createItemMenu } from "./components/item-menu.js";
+import { createBreadcrumb } from "./components/breadcrumb.js";
+import { createLocationSync } from "./components/location-sync.js";
+import { createHistoryNav } from "./components/history-nav.js";
+import { groupViewKey } from "./core/views.js";
+import { createStatusCounts } from "./components/status-counts.js";
+import { createItemPicker } from "./components/item-picker.js";
+import { createEditorRelations } from "./components/editor-relations.js";
+import { createRelatedItems } from "./components/related-items.js";
+import { createRevalidation } from "./components/revalidation.js";
+import { createDragDrop } from "./components/drag-drop.js";
+import { createDropActions } from "./components/drop-actions.js";
+import { RelationshipManager } from "./managers/relationship-manager.js";
+import { createEmptyState } from "./components/empty-state.js";
+import { SearchManager } from "./managers/search-manager.js";
+import { createFindPipeline, createFindState } from "./core/find-state.js";
 import { createTodoTiles } from "./components/todo-tiles.js";
 import { createWorkspaceViews } from "./components/workspace-views.js";
 import { createViewLayout } from "./core/view-layout.js";
@@ -45,7 +63,7 @@ import { newId } from "./utils/id-utils.js";
 import { t, tPlural, translateDocument } from "./utils/i18n.js";
 
 translateDocument();
-initLayout(document.getElementById("app-body"));
+const panels = initLayout(document.getElementById("app-body"), { onResize: (key, width) => settings.setUiState({ panelWidths: { ...settings.getUiState().panelWidths, [key]: width } }) });
 
 const writerId = newId();
 const storage = new StorageManager(createChromeAdapter(writerId), { writerId });
@@ -68,7 +86,9 @@ storage.onWriteFailed(({ retry }) => {
 });
 eventBus.on(EVENTS.STORAGE_SYNCED, () => notifier.announce(t("announceUpdatedElsewhere")));
 
+let statusView = null;
 function renderStatus() {
+    if (statusView) { statusView.render(); return; }
     document.getElementById("status-counts").textContent = tPlural("itemCount", Object.keys(storage.getAllTodos()).length);
 }
 
@@ -83,25 +103,54 @@ function mountItems() {
     const activeView = createActiveView({ storage, settings });
     const viewLayout = createViewLayout({ settings, activeView, events: eventBus });
     const toolbar = createViewToolbar({ host: workspace, viewLayout, events: eventBus, settings, announce: notifier.announce });
+    // Drag and drop (Epic 6): the base, and the actions that connect it to the rules and the managers.
+    const rel = new RelationshipManager(storage, todos);
+    const dnd = createDragDrop({ announce: notifier.announce });
+    const drops = createDropActions({ dnd, storage, viewLayout, find, flows: { get move() { return moveFlow; } }, groups, rel, notifier, undo, events: eventBus, announce: notifier.announce });
+    drops.stripTarget(document.getElementById("area-sidebar"), () => document.getElementById("app-body").dataset.sidebar === "collapsed");
     const tableHost = document.createElement("div");
     const tilesHost = document.createElement("div");
     workspace.append(tableHost, tilesHost);
-    const source = () => itemsInView(storage.getAllTodos(), activeView.key(), storage.getGroups());
-    const table = createTodoTable({ host: tableHost, todos, storage, events: eventBus, viewLayout, nested: true, source, onHeaderMenu: (event, anchor) => toolbar.openColumnsMenu(event.type === "contextmenu" ? { x: event.clientX, y: event.clientY } : anchor, anchor) });
-    const tiles = createTodoTiles({ host: tilesHost, todos, storage, events: eventBus, viewLayout, settings, activeView, source });
-    const list = createWorkspaceViews({ table, tiles, tableHost, tilesHost, viewLayout, events: eventBus });
-    createSidebar({ host: document.getElementById("area-sidebar"), appBody: document.getElementById("app-body"), storage, settings, groups, activeView, events: eventBus, undo, notifier });
-    let deleteFlow = null;
+    let list = null;
     let duplicateFlow = null;
+    let sync = null;
+    const breadcrumb = createBreadcrumb({ storage, onGroup: (id) => activeView.set(groupViewKey(id)), onItem: (id) => sync.follow(id) });
+    const preview = createPreview({ storage, breadcrumb, onEdit: (id) => list.select(id, { focusTitle: true }), onDuplicate: (id, opener) => duplicateFlow.run(id, { opener }), onOpenItem: (id) => sync.follow(id) });
+    const onPreview = (id, at, opener) => preview.open(id, { at, opener });
+    let deleteFlow = null;
+    const onDelete = (id, opener) => deleteFlow.run(id, { opener });
+    let itemMenu = null;
+    const onActionMenu = (id, at, opener) => itemMenu.open(id, at, opener);
+    const find = createFindState({ settings, events: eventBus });
+    const searchManager = new SearchManager(storage, { events: eventBus });
+    const pipeline = createFindPipeline({ storage, search: searchManager, find, activeView });
+    // The item picker for the editor sections and the delete-parent dialog (it uses the same search as the find bar).
+    const makePicker = (options) => createItemPicker({ storage, search: searchManager, rel, announce: notifier.announce, wordStart: () => find.get().wordStart, ...options });
+    const source = pipeline.source;
+    const table = createTodoTable({ host: tableHost, todos, storage, events: eventBus, viewLayout, nested: true, emptyKey: null, onPreview, onActionMenu, onDelete, dragSource: (el, id) => drops.source(el, id), dropTarget: (el, id) => drops.itemTarget(el, id), source, rowsFor: (items, layout) => pipeline.rowsFor(items, layout, { nested: true }), onHeaderMenu: (event, anchor) => toolbar.openColumnsMenu(event.type === "contextmenu" ? { x: event.clientX, y: event.clientY } : anchor, anchor) });
+    const tiles = createTodoTiles({ host: tilesHost, todos, storage, events: eventBus, viewLayout, settings, activeView, emptyKey: null, onPreview, onActionMenu, onDelete, dragSource: (el, id) => drops.source(el, id), dropTarget: (el, id) => drops.itemTarget(el, id), source, rowsFor: (items, layout) => pipeline.rowsFor(items, layout, { nested: false }) });
+    createFindBar({ input: document.getElementById("search"), filterHost: workspace, find, pipeline, storage, activeView, notifier, events: eventBus });
+    createEmptyState({ host: workspace, find, pipeline, events: eventBus, onNew: () => document.getElementById("new-todo").click(), focusSearch: () => document.getElementById("search").focus() });
+    statusView = createStatusCounts({ element: document.getElementById("status-counts"), pipeline, settings, activeView, events: eventBus });
+    list = createWorkspaceViews({ table, tiles, tableHost, tilesHost, viewLayout, events: eventBus });
+    createSidebar({ dropHooks: { entry: (item, key) => { drops.sidebarTarget(item, key); drops.groupSource(item, key); } }, host: document.getElementById("area-sidebar"), appBody: document.getElementById("app-body"), storage, settings, groups, activeView, events: eventBus, undo, notifier });
     let tabTitle = null;
     let moveFlow = null;
-    editor = createEditor({ host: document.getElementById("area-editor"), appBody: document.getElementById("app-body"), todos, settings, events: eventBus, announce: notifier.announce, saveStatus, notifier, recovery, groups, onMove: (id, groupId) => moveFlow.run(id, groupId), onChange: () => tabTitle?.update(), onDelete: (id, options) => deleteFlow.run(id, options), onDuplicate: (id, options) => duplicateFlow.run(id, options) });
+    sync = createLocationSync({ activeView, settings, storage, list, events: eventBus, notifier,
+        isHidden: (id) => { const visible = pipeline.visible(pipeline.source()); return visible !== null && !visible.has(id); }, clearFind: () => find.clearAll() });
+    createRevalidation({ activeView, storage, find, events: eventBus, notifier });
+    // The panel on the right: subitems, linked items and the items of the open item's group; choosing one does not change the active group.
+    createRelatedItems({ host: document.getElementById("area-related"), storage, search: searchManager, events: eventBus, settings, onSelect: (id) => eventBus.emit(EVENTS.TODO_SELECTED, { id }), onPreview, onActionMenu, dragSource: (el, id) => drops.source(el, id), dropTarget: (el, id) => drops.itemTarget(el, id, { panel: true }), announce: notifier.announce, wordStart: () => find.get().wordStart });
+    createHistoryNav({ host: document.getElementById("area-editor"), sync, events: eventBus, announce: notifier.announce });
+    const relations = (todo) => createEditorRelations({ todo, storage, rel, makePicker, events: eventBus, announce: notifier.announce, onOpen: (id) => sync.follow(id), notifier, undo, dropZone: (el, itemId, kind) => drops.editorZone(el, itemId, kind) });
+    editor = createEditor({ breadcrumb, relations, host: document.getElementById("area-editor"), appBody: document.getElementById("app-body"), todos, settings, events: eventBus, announce: notifier.announce, saveStatus, notifier, recovery, groups, onMove: (id, groupId) => moveFlow.run(id, groupId), onChange: () => tabTitle?.update(), onDelete: (id, options) => deleteFlow.run(id, options), onDuplicate: (id, options) => duplicateFlow.run(id, options) });
     moveFlow = createMoveFlow({ todos, groups, storage, list, editor, notifier, undo, events: eventBus, activeView });
     duplicateFlow = createDuplicateFlow({ todos, storage, list, editor, notifier, undo, events: eventBus });
     // The "view" in the tab title is the active group or view; it follows renames and view changes.
     tabTitle = bindTabTitle({ editor, todos, viewName: () => activeView.name() });
     for (const name of [EVENTS.VIEW_CHANGED, EVENTS.GROUP_UPDATED, EVENTS.SETTINGS_CHANGED, EVENTS.STORAGE_SYNCED]) eventBus.on(name, () => tabTitle.update());
-    deleteFlow = createDeleteFlow({ todos, storage, list, notifier, undo, events: eventBus, chooseChildMode: (todo, counts, options) => openDeleteParentDialog({ todos, todo, counts, ...options }) });
+    deleteFlow = createDeleteFlow({ todos, storage, list, notifier, undo, events: eventBus, chooseChildMode: (todo, counts, options) => openDeleteParentDialog({ todos, todo, counts, makePicker: (picker) => makePicker({ mode: "custom", ...picker }), ...options }) });
+    itemMenu = createItemMenu({ todos, storage, list, viewLayout, find, flows: { duplicate: duplicateFlow, move: moveFlow, remove: deleteFlow }, announce: notifier.announce });
     // The item count follows every change, also from other tabs and from undo.
     for (const name of [EVENTS.TODO_CREATED, EVENTS.TODO_UPDATED, EVENTS.TODO_DELETED, EVENTS.STORAGE_SYNCED, EVENTS.UNDO_PERFORMED]) eventBus.on(name, renderStatus);
 
@@ -118,9 +167,11 @@ function mountItems() {
     const dataSection = createDataSection({ flows: { exportFlow, importFlow, restoreFlow }, manager: importExport, events: eventBus });
     gear.addEventListener("click", () => openSettingsDialog({ settings, groups, events: eventBus, announce: notifier.announce, opener: gear, extraSections: [dataSection, ...createAboutSections({ storage, errors })] }));
     mountRecoveryOffers({ recovery, todos, notifier, events: eventBus }).catch((error) => console.warn("recovery offers failed", error?.name));
+    sync.restore();                                       // back to the view and item of the address or of the last visit (feature 4.10)
 }
 
 function renderReady() {
+    panels.restore(settings.getUiState().panelWidths);
     bindTheme({ settings, events: eventBus });
     renderStatus();
     mountItems();

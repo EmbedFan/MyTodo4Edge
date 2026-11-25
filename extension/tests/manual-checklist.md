@@ -738,3 +738,302 @@ Expected: children sit under their parent and sort among siblings; expanded stat
 | Last run | Result | Tester |
 |---|---|---|
 | | | |
+
+## 4.4 Filters and search
+
+**AC-46** — Search is accent-insensitive; the prefix checkbox switches between start of field and start of word; panel find controls search only their panel.
+1. Automated: suite `Search` (search manager: accents, prefix modes, fields, candidates, index refresh, 1,000 items under 200 ms; filters; the filters-then-search pipeline incl. tree rows; find bar, banner, announcements). The related-items panel does not exist yet (Epic 5): its find control will reuse `SearchManager.search(query, { candidates })`.
+2. By hand: type in the header search field; try "cafe" for "Café"; switch "Start of field" on and off; open State/Priority/Group/Color menus and the two switches; search with the scope "All groups" while a group is selected and use "Back to <group>"; search for text that only a subitem contains.
+
+Expected: results follow while typing; accents and case are ignored; "milk" finds "Buy milk" only with start-of-word; filters narrow first and the search works on that result; a matching subitem shows under its greyed parent, which opens during the search; with filters only the closed parent shows "1 match inside"; the banner shows "Showing results from all groups for “text”." with a way back and the selected group never changes; Escape in the field clears it; the number of results is announced.
+
+- [ ] A screen reader announces "N results" / "No results" a moment after typing stops, and the filter buttons' state and menus.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 4.5 Preview and left-click
+
+**AC-20** — Left-clicking an item opens it in the editor and shows the other items of its group in the panel.
+**AC-21** — Right-clicking opens the preview near the item, keeps the selection, and closes with Escape or [X].
+**AC-80** — Preview and editor show the breadcrumb, group, state, Done date and the subitem list with counts.
+1. Automated: suite `Preview` (breadcrumb rules, preview content and text safety, URL limit, subitem/link lists, close paths and focus return, placement inside the window, table and tile triggers). Not covered: the related-items panel of AC-20 (Epic 5) and the breadcrumb in the editor (feature 4.10).
+2. By hand: left-click an item; right-click another one (table and tiles); press Space on a focused row; try an item with a long comment, 12 URLs, links and subitems (one Done); a Done item; right-click near the window edges; Shift+right-click (reserved for the action menu, 4.6); press Escape, [X], Close; click an item inside the preview; Edit and Duplicate.
+
+Expected: left-click selects and opens the editor (the panel part waits for Epic 5); right-click shows a floating box near the pointer, the selection and the editor stay as they were; the box shows "Group › Parent › Item", state with icon, "Done" with date only for Done items, comments that scroll, URLs as links (first 5, "Show all (12)"), linked items and "3 subitems, 1 done" with state icons; it stays fully inside the window, closes with Escape or [X], and the focus returns to the item.
+
+- [ ] A screen reader announces the preview as a dialog named after the item, reads the lists with state words, and the focus returns to the row after closing.
+- [ ] Links open in a new tab; the page behind the preview stays usable.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 4.6 Action menu
+
+**AC-45** — Shift + right-click on an item opens the action menu, including Move Up and Move Down.
+**AC-55** — The action menu opens with Shift+right-click, the "⋯" button and the Menu key / Shift+F10.
+1. Automated: suite `ActionMenu` (sibling reordering rules and undo, the menu in table and tiles, the three ways to open it, entries and their flows, state and group sub-menus, reorder rules).
+2. By hand: in a group with manual order Shift+right-click an item, hover a row to see "⋯", focus a row and press the Menu key and Shift+F10; use every entry; try Move up/down on the first/last item and on a subitem; choose a sort column and open the menu again; search and open it; open the menu in All Items; press Escape.
+
+Expected: entries Edit, Duplicate, Duplicate…, Change state…, Move to group…, Move up, Move down, Delete; Move up/down only reorder among siblings and can be undone; in All Items/Opened/New/Done they are not offered; with a sort column or search they are shown disabled with the tooltip "Switch the sort to Manual order to reorder" and an enabled "Use manual order" entry; a subitem's "Move to group…" is disabled with the reason; Escape closes the menu and the focus returns to the item; a plain right-click still opens the preview.
+
+- [ ] A screen reader announces a menu with its items, the disabled reasons, and "Moved up" / "Moved down".
+- [ ] The "⋯" button appears on hover and on keyboard focus of a row or tile.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 4.7 View preferences
+
+**AC-78** — Expanding a node or resizing a column in one tab does not change another open tab; `uiState` entries of deleted groups and items are dropped on load.
+1. Automated: suite `ViewPrefs` (two tabs, per-view layouts and reset, defaults, new group, pruning after deletes, panel widths and separators) plus the storage tests of 1.9 (`settings-manager.test.js`).
+2. By hand: in two tabs open the same group; switch one to Tiles, expand a parent, resize a column and the editor/sidebar panels; reload both; delete a group that had a layout and an item that was expanded; reopen the page.
+
+Expected: the other tab keeps its layout until it is reloaded; each view remembers its mode, sort, expanded parents and column widths; "Reset this view's layout" resets that view only; a new group starts in manual order; panel widths and the collapsed sidebar come back after a reload; nothing of deleted groups/items stays in storage.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 4.8 Empty states, minimum layout, status bar
+
+**AC-54** — Each empty state in section 5 shows its message and action; below 900 px the panels collapse as described.
+1. Automated: suite `EmptyStates` (counting rules, the three empty states and their buttons, the status bar texts incl. renamed view names, the layout at 1200, 850 and 700 px in a frame with the real style sheets).
+2. By hand: open an empty group; type text that matches nothing; set a filter that matches nothing; select nothing and look at the editor area; resize the window to 1200, 850 and 700 px; drag the separators with the mouse; watch the status bar while searching, switching to Done and to All Items; rename the Opened view in Settings.
+
+Expected: "No items yet…" with [+ New TODO] (starts a new item); "No results for “text”." with [Clear search]; "Nothing matches the filters." with [Clear filters]; the editor area says "Select an item to edit it."; below 900 px the related-items panel is gone, below about 760 px the sidebar is the narrow strip (☰ shows names again via the toggle only when wide); the status bar shows "42 items (8 subitems)", "Showing 12 of 42 items" while a find is active, and "12 Opened | 25 New | 5 Done" (with your names) only in a group or All Items; the last-export date stays on the right.
+
+- [ ] A screen reader reads the empty-state message and its button, and the result count after a search.
+- [ ] No horizontal scrolling at 900 px and wider.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 4.9 Keyboard navigation
+
+**AC-56** — Every list, tree, tile grid and the sidebar can be operated with the keys in section 5, and focus returns to the opening item after a dialog or preview closes.
+1. Automated: suite `Keyboard` (order of the areas, no positive tab index, one tab stop per list/grid/tree, ARIA patterns for treegrid, listbox, sidebar, preview, menu, Delete on item/tile/group, F2, Escape with focus return, subitem keys, cheat sheet).
+2. By hand, with the mouse unplugged: Tab through header (search, New TODO, Undo, Settings), sidebar, workspace (toolbar, filters, list), editor; in each list use Up/Down, Home/End, Right/Left on a parent and a subitem, Enter, Space, Shift+F10 and Menu, Delete (answer the dialog); in tiles all four arrows; in the sidebar F2 and Delete; open a dialog, the preview and the menu and close each with Escape; check Ctrl+Z (not while typing), Ctrl+S in the editor; open Settings → About → Keyboard shortcuts.
+
+Expected: one Tab stop per area list; every key above works; Delete and F2 always ask or edit visibly, never act silently; after Escape the focus is on the item that opened the preview, menu or dialog; the cheat sheet lists all keys. Open: Alt+Left / Alt+Right (4.10) and the item picker keys (Epic 5).
+
+- [ ] A screen reader announces row level and expanded state, tile selection and menu items while moving with the keys.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 4.10 Open and reload, breadcrumb, Back/Forward
+
+**AC-83** — After a reload or a bookmark the last view and item are shown; unknown ids in the address are ignored; the browser Back button works for followed links.
+**AC-85** — A 10-level path and a 1,024-character title are shown cut with an ellipsis and a full tooltip, without breaking the layout.
+**AC-79** — Back, Forward and Alt+Left / Alt+Right walk the visited items; deleted items are skipped.
+1. Automated: suite `Navigation` (hash parsing and hostile values, resolving against the data, visit history rules, breadcrumb collapse, the address with a fake window: replace vs push, restore from address / last visit / nothing, Back/Forward buttons and keys, the breadcrumb component, layout of a 10-level path and a 1,024-character title with the real style sheets).
+2. By hand: open an item in a group, reload (F5); copy the address into a new tab; edit the address to an unknown id; delete the last opened item and reload; open an item from a link (preview list, breadcrumb, "open parent") and press the browser's Back button; open several items, use ‹ › and Alt+Left / Alt+Right, delete one in between; build a 10-level subitem chain and a 1,024-character title and look at the preview, the editor, the lists and the tiles.
+
+Expected: the same view and item come back after a reload and from a bookmark; a bad address changes nothing (the last or default view opens); ordinary clicks do not fill the browser's history, followed links do; Back/Forward visit the last 50 items and skip deleted ones; a deep path shows "Group › … › Parent › Item" with the full path in the tooltip and the hidden levels in the "…" menu; long titles end with an ellipsis and a tooltip in lists, tiles and the breadcrumb.
+
+Open: the editor's title field is a single-line input (the full text is reachable by scrolling it), so "wrap in the editor" is not done.
+
+- [ ] A screen reader announces the breadcrumb as "Location", the current part as current, and "Back to the previous item".
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 5.1 Parent-child operations
+
+**AC-11** — Creating or attaching a subitem sets `parentId`, keeps the group, and shows the child in the tree and in the related-items panel.
+**AC-12** — Setting an item as its own parent, or under any of its descendants, is rejected with a message, from the editor and from drag and drop.
+**AC-40** — A hierarchy deeper than 10 levels is rejected from the editor, drag and drop, duplication and import.
+1. Automated: suite `RelationshipManager` (set parent, attach, reparent, detach, create subitem, every refusal with its message and nothing written, depth counting the moved subtree, duplication and import repair, undo of each operation). The editor, picker, panel and drag and drop (features 5.3 to 5.5, 6.x) call this manager; their manual sections follow with them.
+2. By hand (after 5.3): in the editor use "+ Create Subitem" and "+ Attach Existing TODO"; try to attach an item in another group, a parent under its own child, and an 11th level; Undo after each.
+
+Expected: refusals show the sentence of the reason ("A parent and its subitems must be in the same group.", "The hierarchy can be at most 10 levels deep.", …) and change nothing; every success is one step in the Undo list.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 5.2 Links between items
+
+**AC-09** — Linking A to B adds each id to the other's `linkedItemIds`, updates both `modifiedAt`, and both editors show the link.
+**AC-10** — Removing the link removes both ids and updates both `modifiedAt`.
+1. Automated: suite `RelationshipManager` (link and unlink on both sides, modifiedAt of both, refusals "cannot link to itself" and "already linked", links across groups, scrub on delete and its undo, one undo step with a label). The editor part ("both editors show the link") comes with 5.3.
+2. By hand (after 5.3): link two items in different groups from one editor, open the other one; remove the link from the other side; Undo; delete a linked item and check the other item.
+
+Expected: both editors list the link; removing it from either side removes it from both; undo restores both sides; the Undo menu names the step "Link “A” and “B”".
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 5.4 Item picker
+
+**AC-81** — The picker lists at most 50 results, shows disallowed items disabled with a reason, and works with the keyboard only.
+1. Automated: suite `ItemPicker` (list rules and the limit of 50, reasons per mode, search with accents, keyboard, ARIA combobox, the delete-parent dialog's move target).
+2. By hand: open the delete-parent dialog on an item with subitems and choose "Move subitems"; later (5.3) use Add Link, Attach Existing TODO and the Parent field with 60+ items: type to narrow, use only the keyboard (Down opens, Up/Down, Enter, Escape), try an item in another group, an ancestor, an already linked item.
+
+Expected: at most 50 rows and the hint "Keep typing to narrow the list"; items that cannot be chosen stay in the list with the reason text ("Itself", "Already linked", "In another group", "Would make a loop", "Too deep (10 levels)", "Already a subitem", "Already the parent"); Enter on one announces the reason and chooses nothing; Escape closes the list and keeps the focus in the field; the popup stays inside the editor.
+
+- [ ] A screen reader announces the combobox, its expanded state, the active option with its reason, and the number of results.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 5.3 Editor sections: Subitems, Parent, Linked items
+
+**AC-11** — Subitems, Parent and Linked items sections work from the editor.
+**AC-09 (editor part)** — Both editors show a link.
+1. Automated: suite `EditorRelations` (sections, counts and state icons, create / attach / detach subitem, set / change / detach parent, add / remove link, both editors updated, refusals announced assertively, follow undo).
+2. By hand: open an item and use "+ Create Subitem", "+ Attach Existing TODO", "+ Set Parent" / "Change parent", "Detach", "+ Add Link"; click titles to open the related items; try an item in another group, an 11th level, a link to itself; press Undo after each step; use only the keyboard (Tab, Enter, Escape).
+
+Expected: lists with state icons and "3 subitems, 1 done"; the group name next to each link; every change is announced and is one Undo step; refusals show the reason under the sections; Escape hides the open picker or form and the focus returns to its button; clicking a related item opens it (and its group).
+
+- [ ] A screen reader announces each change ("Subitem “X” created", "Linked to “Y”", "Link to “Y” removed") and each refusal.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 5.5 Related-items panel
+
+**AC-22** — The panel behaves as described in section 10 and AC-94, and selecting an item replaces the editor content without changing the active group.
+**AC-94** — The panel shows the Subitems, Linked items and Items-in-group sections with counts; each can be collapsed.
+1. Automated: suite `RelatedItems` (sections and counts, collapse and its storage, choosing an item without changing the group, the group-only find field, deleted items, keyboard and ARIA).
+2. By hand: open an item with subitems and links; collapse and expand each section and reload; click a linked item in another group, then check the active group in the sidebar; type in "Find in <group>" (only the group's items match); delete an item in another tab and watch the panel; use Up/Down/Home/End/Enter, Space (preview) and Shift+F10 on a row; shrink the window below 900 px (the panel collapses).
+
+Expected: counts in the headers, the open item highlighted in the group section, linked items show their group names, selecting replaces the editor and leaves the sidebar selection alone, each section scrolls on its own, one Tab stop for the whole panel.
+
+- [ ] A screen reader announces three list boxes with their headings, the selected row, and the number of find results.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 5.6 Link following and view revalidation
+
+**AC-79** — Following a link, parent or subitem opens the item and its group; deleted items are skipped in the history.
+1. Automated: suite `Revalidation` (following across groups with the toast, a filter that hides the target, history skipping deleted items, two tabs: deleted active group, deleted selected item, a deleted group in the filter, a group deleted in this tab).
+2. By hand (two tabs of the extension): click a link, the parent and a subitem in the editor (also in another group), then Back; set a filter, then follow a link to an item the filter hides; in tab 2 delete the group that tab 1 shows; delete the item that tab 1 has open; move the open item to another group in tab 2; make a change in tab 2 and watch the Undo toast of tab 1.
+
+Expected: the item opens and the sidebar shows its group with the toast "Showing “<group>”"; a hiding filter is cleared with a note; tab 1 switches to the default group with "“<group>” was deleted in another tab", clears the selection ("Select an item to edit it"), removes the deleted group from the filter with a note, keeps a moved item selected and shows its new group in the panel; an old Undo toast closes; "Updated in another tab" is announced.
+
+- [ ] A screen reader announces "Showing “<group>”", the cleared filter and the deleted-group messages.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 5.7 Undo for Phase 5 operations
+
+**AC-42 (Phase 5 part)** — Every basic operation except import can be undone.
+1. Automated: suite `Phase 5 undo` (nine operations: create subitem, attach, set parent, reparent, detach, add and remove link, move up/down, delete a parent with its subitems moved; exact restore of both sides, labels in the history, refusals leave no entry, several steps in reverse order, the toast of the editor sections).
+2. By hand: perform each of those operations from the editor (and the action menu for Move up/down); after each press the toast's Undo, then use the header's Undo menu for a series of steps and Ctrl+Z outside text fields; try an old toast after a newer change.
+
+Expected: every step is named in the Undo menu ("Link “A” and “B”", "Attach “X” as subitem", …); Undo restores parents, links, order and dates on every item involved; an old toast closes when a newer step exists; "Undone: …" is announced.
+
+- [ ] A screen reader announces both the change and its undo.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 6.1 Drag-and-drop base
+
+**AC-12 (drag and drop part)** — Cycle attempts are rejected with a message from drag and drop; no data changes.
+1. Automated: suites `DropRules` (what each drop would do and every refusal, in Node) and `DragDrop` (the wrapper: semi-transparent source, highlighted valid targets, prohibited cursor and reason, a refused drop announced, outside drags ignored, zones). The managers behind the drops are tested in `RelationshipManager`.
+2. By hand (mouse): drag an item over the sidebar, other items, the editor sections and the panel rows (the targets follow in 6.2 to 6.6); watch the dragged row, the highlight, the cursor and the small hint near the pointer; press Escape during a drag; drag a file or text from another window onto the page.
+
+Expected: the dragged item is semi-transparent; a valid target is outlined and the hint names the operation; an invalid one shows the prohibited cursor and the reason; Escape cancels without changing anything; files and text from outside are ignored. There is no keyboard way to drag: everything is also in the editor and the action menu.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 6.2 Drop on a group
+
+**AC-23** — Dragging an item onto a sidebar group moves it with its subtree; a subitem alone is refused with a message.
+1. Automated: suite `DropGroup` (real sidebar, table, move flow and managers: move with the subtree, toast with Show in group and Undo, a lone subitem refused, virtual views / the item's own group / the collapsed strip refused with their reasons).
+2. By hand: drag an item with subitems onto another group; press "Show in group" and "Undo" in the toast; drag a subitem onto a group; drag onto All Items / Opened / New / Done, onto the item's own group, and (with the sidebar collapsed, and in a narrow window) onto the strip.
+
+Expected: the hint says "Move “X” to “Group”"; the moved item and all its subitems appear at the end of the target group in their previous order; one Undo brings them back; a subitem is refused with "Detach it first"; virtual views and the strip show the prohibited cursor with "Drop on a group to move the item".
+
+- [ ] A screen reader announces the result of the move and, for a refused drop, the reason.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 6.3 Drop menu on items and panel rows
+
+**AC-24** — Dropping on the middle of an item and choosing Link item creates the link on both sides.
+**AC-25** — Dropping on the middle and choosing Make subitem sets the parent; cycles, other groups and depth above 10 are refused with the reason.
+1. Automated: suite `DropMenu` (the hint, the menu at the drop point, Link item and Make subitem with Undo, reparenting, disabled choices with the reason for a cycle / another group / depth 10, the panel rows, Cancel / Escape, a drop on itself) and `DropRules` / `RelationshipManager` for the rules and operations.
+2. By hand: drag an item onto the middle of another one and choose each entry; do the same onto a row of the right-hand panel; try an item onto its own subitem, onto an item of another group (a panel row), onto an item at the 10th level, onto itself; press Undo.
+
+Expected: the hint reads "Drop “A” on “B”: make a subitem or link"; the menu offers "Make “A” a subitem of “B”", "Link “A” and “B”" and "Cancel"; unavailable choices are disabled with the reason; each choice is one Undo step and is announced.
+
+- [ ] A screen reader announces the result ("Linked to “B”", "“A” is now a subitem") or the refusal reason.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 6.4 Editor drop zones
+
+**AC-25 (editor part)** — Dropping on the Subitems zone sets the parent; refusals show the reason.
+1. Automated: suite `DropEditor` (Subitems zone: immediate subitem with Undo and no menu; Linked items zone: link on both sides, also across groups; refusals for a cycle, the item itself, another group, already a subitem, already linked, 10 levels).
+2. By hand: open an item, drag another one from the list onto the "Subitems" section and onto the "Linked items" section; try an ancestor, an item of another group, an already linked item, an item at the 10th level.
+
+Expected: the section is highlighted and the hint reads "Make “X” a subitem of “Y”" or "Link “X” and “Y”"; the drop acts at once and is one Undo step; a refusal shows the prohibited cursor and the reason, and changes nothing.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 6.5 Reorder items by dragging
+
+**AC-92** — Dropping in the children area of an expanded parent reorders and reparents at once; dropping on an item shows the menu.
+1. Automated: suites `DropReorder` (edges with the insertion line, the children area, the menu on the item itself, no order without manual sort / search / filter / virtual view, refusals), `RelationshipManager` (midpoint positions, renumbering with step 1024 that keeps modifiedAt of the renumbered items, reorder + reparent at once, one undo step) and `DropRules`.
+2. By hand: in a group with Manual order drag an item to the top and bottom edge of others (blue line), to the lower edge of an expanded parent and to the edge of one of its subitems, onto the middle of an item; repeat with a sort column active, during a search, with a filter and in All Items; drag many times between the same two items until the order is renumbered; Undo.
+
+Expected: an edge drop reorders (no menu) and an expanded parent's lower edge makes the item its first child; the middle of an item always shows the menu; without a manual order the edges behave like the middle; renumbering is invisible and keeps the dates of the other items; one Undo per reorder.
+
+- [ ] A screen reader announces "“X” moved" or the refusal reason.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 6.6 Reorder groups by dragging
+
+**AC-23 (groups)** — Groups can be reordered by dragging in the sidebar.
+1. Automated: suite `DropGroupOrder` (`GroupManager.reorder`: midpoint position, only the group is written, end / start, nothing for the same place, renumbering with step 1024, one undo step; in Edge the sidebar drags with the upper / lower half, virtual views not draggable and not targets).
+2. By hand: drag a group onto the upper half and the lower half of another group; try All Items / Opened / New / Done as source and as target; drop a group on its own place; Undo; compare with Move Up / Move Down from the group menu.
+
+Expected: a line shows where the group will go; the new order is kept after a reload; virtual views cannot be dragged and are refused as targets; one Undo per move; "Group “X” moved" is announced.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 6.7 Invalid-drop reasons
+
+**AC-12 (reasons)** — Drops that would create a cycle show the reason and change nothing.
+**AC-25 (reasons)** — Refusals for other groups and depth above 10 show the reason.
+1. Automated: suites `DropReasons` (all refusals of the feature each have their own sentence, every code of the relationship rules has one, every key is in messages.json), `DragDrop` (the prohibited cursor, the hint, the polite announcement) and the refusal tests of `DropGroup`, `DropMenu`, `DropEditor` and `DropReorder`.
+2. By hand: try each refusal with the mouse - an item onto its own subitem, onto an item of another group, onto the 10th level, onto an already linked item, a subitem onto another group, onto a virtual view and onto the collapsed strip, a reorder in a view without manual order; end a drag over an invalid target without dropping.
+
+Expected: the prohibited cursor and a short sentence near the pointer; nothing changes; the sentence is read out politely when the drop is refused or the drag ends over an invalid target.
+
+- [ ] A screen reader announces the reason of every refusal once.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |

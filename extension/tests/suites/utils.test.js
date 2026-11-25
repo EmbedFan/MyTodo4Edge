@@ -16,8 +16,8 @@ test("constants", () => {
     assert.equal(LIMITS.MAX_DEPTH, 10);
     assert.deepEqual(Object.values(STATES), ["new", "opened", "done"]);
     assert.equal(PRIORITIES.CRITICAL, 4);
-    assert.equal(Object.values(EVENTS).length, 18);
-    assert.equal(new Set(Object.values(EVENTS)).size, 18);
+    assert.equal(Object.values(EVENTS).length, 19);
+    assert.equal(new Set(Object.values(EVENTS)).size, 19);
     assert.throws(() => { EVENTS.TODO_CREATED = "x"; }, TypeError);
 });
 

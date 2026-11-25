@@ -20,7 +20,7 @@ const COUNT_EVENTS = [EVENTS.TODO_CREATED, EVENTS.TODO_UPDATED, EVENTS.TODO_DELE
 // chooseTarget / chooseColor: the dialogs (tests replace them).
 export function createSidebar({
     host, appBody, storage, settings, groups, activeView, events, undo, notifier,
-    chooseTarget = openDeleteGroupDialog, chooseColor = openColorDialog, doc = document
+    chooseTarget = openDeleteGroupDialog, chooseColor = openColorDialog, doc = document, dropHooks = null
 }) {
     let renaming = null;                                   // the view key being renamed
     let collapsed = settings.getUiState().sidebarCollapsed === true;
@@ -50,7 +50,7 @@ export function createSidebar({
         const selected = key === activeView.key();
         const label = h("span", { class: "sidebar-name" }, name);
         const item = h("button", {
-            type: "button", class: "sidebar-item", role: "treeitem", "aria-selected": String(selected), tabindex: selected ? "0" : "-1",
+            type: "button", class: "sidebar-item", role: "treeitem", "aria-level": "1", "aria-selected": String(selected), tabindex: selected ? "0" : "-1",
             dataset: { key, section }, title: countText(counts),
             onclick: () => activeView.set(key),
             oncontextmenu: (event) => { event.preventDefault(); openMenu(key, { x: event.clientX, y: event.clientY }, item); }
@@ -58,7 +58,9 @@ export function createSidebar({
         item.setAttribute("aria-label", `${name}, ${countText(counts)}`);
         if (color !== null) { item.style.backgroundColor = color; item.style.color = textColorFor(color); item.classList.add("has-color"); }
         if (key === renaming) return renameRow(key, name);
-        return h("li", { role: "none" }, item);
+        const row = h("li", { role: "none" }, item);
+        dropHooks?.entry?.(item, key, row);                              // drag and drop (features 6.2, 6.6)
+        return row;
     }
 
     function render() {
@@ -193,6 +195,11 @@ export function createSidebar({
             case "End": focusAt(items.length - 1); break;
             case "Enter": case " ": event.preventDefault(); activeView.set(current.dataset.key); break;
             case "F2": event.preventDefault(); startRename(current.dataset.key); break;
+            case "Delete": {                                              // only a group, and the delete dialog asks first
+                const parsed = parseViewKey(current.dataset.key);
+                if (parsed?.type === "group") { event.preventDefault(); deleteGroup(parsed.id, current); }
+                break;
+            }
             case "ContextMenu": event.preventDefault(); openMenu(current.dataset.key, current, current); break;
             case "F10": if (event.shiftKey) { event.preventDefault(); openMenu(current.dataset.key, current, current); } break;
             default: break;

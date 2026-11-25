@@ -4,9 +4,10 @@
 // Components never write storage; they call this manager and listen to todo:created / todo:updated.
 // Rules: modifiedAt is set by the StorageManager only when something really changed (an autosave without a change
 // writes nothing); doneAt is set on entering Done and cleared on leaving it.
+import { moveSibling } from "../core/sibling-order.js";
 import { EVENTS, LIMITS, PRIORITY_LIST, STATE_LIST } from "../core/constants.js";
 import { eventBus } from "../core/event-bus.js";
-import { childrenOf, closedByParentOf, deleteItem, descendantsOf, moveSubtreeToGroup, setState, CHILD_MODES } from "../core/relationship-rules.js";
+import { childrenOf, closedByParentOf, depthOf, deleteItem, descendantsOf, moveSubtreeToGroup, setState, CHILD_MODES } from "../core/relationship-rules.js";
 import { duplicateItem } from "../core/duplicate.js";
 import { createTodo } from "../models/todo-model.js";
 import { nowIso } from "../utils/date-utils.js";
@@ -46,6 +47,7 @@ export class TodoManager {
 
     // Direct children and the size of the whole subtree below an item (for the delete dialogs).
     childCount(id) { return childrenOf(this.#storage.getAllTodos(), id).length; }
+    descendantIds(id) { return descendantsOf(this.#storage.getAllTodos(), id); }
     descendantCount(id) { return descendantsOf(this.#storage.getAllTodos(), id).length; }
 
     // Items that may become the new parent of the children of a deleted item: same group, outside the deleted subtree.
@@ -77,8 +79,16 @@ export class TodoManager {
 
     // Creates an item at the end of its group. Returns { ok: true, todo } or { ok: false, errorKey }.
     // fields: title, comments, priority, color, urls, state (all optional); groupId is the preferred group.
-    async create({ groupId = null, ...fields } = {}) {
-        const targetGroup = this.resolveGroupId(groupId);
+    // parentId: the new item becomes a subitem of that item: same group, last among its children, at most 10 levels (else { ok: false, reason }).
+    async create({ groupId = null, parentId = null, ...fields } = {}) {
+        let targetGroup = this.resolveGroupId(groupId);
+        if (parentId !== null) {
+            const all = this.#storage.getAllTodos();
+            const parent = Object.hasOwn(all, parentId) ? all[parentId] : null;
+            if (!parent) return { ok: false, reason: "notFound" };
+            if (depthOf(all, parentId) + 1 > LIMITS.MAX_DEPTH) return { ok: false, reason: "tooDeep" };
+            targetGroup = parent.groupId;
+        }
         if (targetGroup === null) return { ok: false, errorKey: "todoNoGroup" };
         const checked = this.#checkFields(fields);
         if (!checked.ok) return checked;
@@ -87,7 +97,7 @@ export class TodoManager {
         const now = this.#now();
         let todo = null;
         await this.#storage.transaction((tx) => {
-            const siblings = Object.values(tx.workingTodos()).filter((item) => item.groupId === targetGroup && item.parentId === null);
+            const siblings = Object.values(tx.workingTodos()).filter((item) => item.groupId === targetGroup && item.parentId === parentId);
             const sortOrder = siblings.reduce((max, item) => Math.max(max, item.sortOrder), 0) + LIMITS.SORT_STEP;
             todo = createTodo({
                 groupId: targetGroup,
@@ -97,6 +107,7 @@ export class TodoManager {
                 color: fields.color ?? settings.defaultColor ?? null,
                 comments: fields.comments ?? "",
                 urls: fields.urls ?? [],
+                parentId,
                 sortOrder
             }, { now });
             tx.putTodo(todo, { touch: false });
@@ -252,6 +263,23 @@ export class TodoManager {
         }, { label: t("undoLabelDelete", [current.title]) });
         if (!outcome.ok) return outcome;
         this.#events.emit(EVENTS.TODO_DELETED, { ids: outcome.removed });
+        return outcome;
+    }
+
+    // Moves an item one place up (-1) or down (+1) among its siblings (same group and parent). One transaction, one undo step.
+    // Returns { ok: true, moved: boolean } or { ok: false, reason: "notFound" }.
+    async moveSibling(id, direction) {
+        const current = this.#storage.getTodo(id);
+        if (!current) return { ok: false, reason: "notFound" };
+        let outcome = null;
+        await this.#storage.transaction((tx) => {
+            const working = tx.workingTodos();
+            const result = moveSibling(working, id, direction);
+            if (!result.ok) { outcome = result; return; }
+            for (const changedId of result.changed) tx.putTodo(working[changedId]);
+            outcome = { ok: true, moved: result.changed.size > 0, ids: [...result.changed] };
+        }, { label: t("undoLabelReorder", [current.title]) });
+        if (outcome.ok && outcome.moved) this.#events.emit(EVENTS.TODO_UPDATED, { id, fields: ["sortOrder"], ids: outcome.ids });
         return outcome;
     }
 

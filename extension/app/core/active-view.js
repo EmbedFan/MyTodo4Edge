@@ -36,20 +36,22 @@ export function createActiveView({ storage, settings, events = eventBus }) {
             return p ? settings.getVirtualView(p.name).color : null;
         },
         // Switches the view. Returns false for a view that does not exist.
-        set(next, { remember = true } = {}) {
+        // reason / from: set by the automatic switches ("deleted" here, "syncDeleted" after another tab deleted the group).
+        set(next, { remember = true, reason = null, from = null } = {}) {
             if (!viewExists(next, storage.getGroups())) return false;
             if (next === key) return true;
             key = next;
             if (remember) settings.setUiState({ last: { view: key, itemId: settings.getUiState().last?.itemId ?? null } });
             const parsed = parseViewKey(key);
-            events.emit(EVENTS.VIEW_CHANGED, { key, type: parsed.type });
+            events.emit(EVENTS.VIEW_CHANGED, { key, type: parsed.type, reason, from });
             if (parsed.type === "group") events.emit(EVENTS.GROUP_SELECTED, { id: parsed.id });
             return true;
         }
     };
 
     // The group of the active view was deleted: go to a view that exists.
-    const check = () => { if (!viewExists(key, storage.getGroups())) api.set(fallback()); };
-    for (const name of [EVENTS.GROUP_DELETED, EVENTS.STORAGE_SYNCED, EVENTS.UNDO_PERFORMED]) events.on(name, check);
+    const check = (reason) => { if (!viewExists(key, storage.getGroups())) api.set(fallback(), { reason, from: key }); };
+    for (const name of [EVENTS.GROUP_DELETED, EVENTS.UNDO_PERFORMED]) events.on(name, () => check("deleted"));
+    events.on(EVENTS.STORAGE_SYNCED, () => check("syncDeleted"));
     return api;
 }

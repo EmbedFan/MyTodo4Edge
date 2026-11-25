@@ -35,6 +35,7 @@ function needName(el, what, problems) {
 
 function checkTreeItems(root, itemRole, problems, what) {
     for (const item of root.querySelectorAll(`[role=${itemRole}]`)) {
+        if (item.querySelector("[role=columnheader]") && !item.querySelector("[role=gridcell]")) continue;     // the header row of a grid
         const level = item.getAttribute("aria-level");
         if (!/^[1-9]\d*$/.test(level ?? "")) problems.push(`${what} item "${item.textContent.trim().slice(0, 20)}" needs aria-level (1, 2, ...)`);
         const expanded = item.getAttribute("aria-expanded");

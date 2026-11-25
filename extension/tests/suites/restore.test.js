@@ -116,7 +116,7 @@ test("other open tabs follow the restore through the live sync and are told once
     const told = [];
     watchRestore({ storage: b.storage, events: b.events, notifier: { announce: (text) => told.push(["announce", text]), toast: (o) => told.push(["toast", o.message]) } });
     await a.manager.restoreBackup();
-    await sleep(40);
+    for (let i = 0; i < 100 && told.length < 2; i++) await sleep(20);          // wait for the live sync, not a fixed time
     assert.deepEqual(told, [["announce", "Data was restored in another tab."], ["toast", "Data was restored in another tab."]]);
     assert.deepEqual(Object.values(b.storage.getAllTodos()).map((t) => t.title), ["Before"], "tab B shows the restored data");
     await a.todos.create({ title: "Later" });                                     // an ordinary change later says nothing

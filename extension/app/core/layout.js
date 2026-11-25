@@ -1,13 +1,19 @@
 // Draggable (and keyboard-resizable) separators between the application areas.
-// Widths are kept in CSS variables on .app-body; saving them in uiState comes with feature 1.9.
+// Widths are kept in CSS variables on .app-body and reported to onResize when a change ends (the caller saves them in uiState,
+// feature 4.7); restore() applies saved widths. The sidebar is called "navigation" in uiState.
 
 const LIMITS = { sidebar: [140, 480], editor: [260, 900], related: [160, 480] };
 const STEP = 16;
 
-export function initLayout(body) {
+// The names of the areas in uiState.panelWidths.
+export const PANEL_KEYS = Object.freeze({ sidebar: "navigation", editor: "editor", related: "related" });
+
+export const clampWidth = (target, width) => Math.min(LIMITS[target][1], Math.max(LIMITS[target][0], Math.round(width)));
+
+// onResize(panelKey, width): called when a drag ends and after each key step.
+export function initLayout(body, { onResize = () => {} } = {}) {
     const apply = (target, width) => {
-        const [min, max] = LIMITS[target];
-        const clamped = Math.min(max, Math.max(min, Math.round(width)));
+        const clamped = clampWidth(target, width);
         body.style.setProperty(`--w-${target}`, `${clamped}px`);
         return clamped;
     };
@@ -24,6 +30,7 @@ export function initLayout(body) {
             separator.setPointerCapture(event.pointerId);
             const move = (e) => apply(target, startWidth + direction * (e.clientX - startX));
             const stop = () => {
+                onResize(PANEL_KEYS[target], Math.round(widthOf(target)));
                 separator.removeEventListener("pointermove", move);
                 separator.removeEventListener("pointerup", stop);
                 separator.removeEventListener("pointercancel", stop);
@@ -37,7 +44,14 @@ export function initLayout(body) {
             if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
             event.preventDefault();
             const sign = event.key === "ArrowRight" ? 1 : -1;
-            apply(target, widthOf(target) + sign * direction * STEP);
+            onResize(PANEL_KEYS[target], apply(target, widthOf(target) + sign * direction * STEP));
         });
     }
+
+    // Saved widths (missing, null or invalid values are ignored).
+    return {
+        restore(widths = {}) {
+            for (const [target, key] of Object.entries(PANEL_KEYS)) { const width = widths?.[key]; if (Number.isFinite(width)) apply(target, width); }
+        }
+    };
 }

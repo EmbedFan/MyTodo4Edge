@@ -42,15 +42,17 @@ export function createRestoreFlow({ manager, editor, notifier, confirm = confirm
 
 // Another tab restored the backup: this tab's data was replaced through the live sync; say so once.
 export function watchRestore({ storage, events, notifier }) {
-    let seen = storage.getBackup()?.savedAt ?? null;
+    // A backup is told apart by time and reason: an import backup and the restore right after it can share the same millisecond.
+    const stamp = (backup) => (backup ? `${backup.reason}|${backup.savedAt}` : null);
+    let seen = stamp(storage.getBackup());
     return events.on(EVENTS.STORAGE_SYNCED, (detail) => {
         if (!detail.keys.includes("backup")) return;
         const backup = storage.getBackup();
-        const savedAt = backup?.savedAt ?? null;
-        if (backup?.reason === "restore" && savedAt !== seen) {
+        const current = stamp(backup);
+        if (backup?.reason === "restore" && current !== seen) {
             notifier.announce(t("restoredElsewhere"), { assertive: true });
             notifier.toast({ key: "restored-elsewhere", message: t("restoredElsewhere"), durationMs: 0 });
         }
-        seen = savedAt;
+        seen = current;
     });
 }
