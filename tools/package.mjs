@@ -39,7 +39,7 @@ for (const key of ["host_permissions", "optional_host_permissions", "externally_
 if ((manifest.permissions ?? []).some((p) => !["storage", "unlimitedStorage"].includes(p))) fail(`manifest permissions: ${(manifest.permissions ?? []).join(", ")}`);
 if (/https?:/.test(JSON.stringify(manifest.content_security_policy ?? {}))) fail("the content security policy names a remote origin");
 const have = new Set(files.map((f) => f.entry));
-for (const required of ["manifest.json", "app/index.html", "app/privacy.html", "app/privacy.js", "_locales/en/messages.json", "background/service-worker.js", ...Object.values(manifest.icons ?? {})]) if (!have.has(required)) fail(`required file missing: ${required}`);
+for (const required of ["manifest.json", "app/index.html", "app/privacy.html", "app/privacy.js", "app/help.html", "app/help.js", "app/styles/help.css", "_locales/en/messages.json", "background/service-worker.js", ...Object.values(manifest.icons ?? {})]) if (!have.has(required)) fail(`required file missing: ${required}`);
 if (!files.some((f) => f.entry.startsWith("tests/")) === false) fail("tests/ is in the package list");
 const allowed = /\.(js|html|css|json|png|svg)$/;
 const suspicious = /(^|\/)(node_modules|package(-lock)?\.json|\.git[a-z]*)(\/|$)|\.min\.(js|css)$|\.map$|(^|\/)(jquery|lodash|react|vue|angular|bootstrap|moment)[.-]/i;

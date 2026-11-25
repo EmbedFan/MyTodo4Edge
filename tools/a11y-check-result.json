@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-11-25T16:33:24.008Z",
+  "measuredAt": "2026-11-25T18:32:43.419Z",
   "themes": {
     "light": {
       "contrast": [],
@@ -7,8 +7,8 @@
       "ids": [],
       "refs": [],
       "counts": {
-        "controls": 435,
-        "textsChecked": 1010
+        "controls": 436,
+        "textsChecked": 1011
       }
     },
     "dark": {
@@ -17,8 +17,8 @@
       "ids": [],
       "refs": [],
       "counts": {
-        "controls": 435,
-        "textsChecked": 1010
+        "controls": 436,
+        "textsChecked": 1011
       }
     }
   },

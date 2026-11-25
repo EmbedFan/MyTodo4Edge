@@ -27,7 +27,8 @@ export function createAboutSections({ storage, errors, version = () => globalThi
                     h("dt", {}, t("aboutItems")), h("dd", { class: "about-items" }, String(info.todos)),
                     h("dt", {}, t("aboutGroups")), h("dd", { class: "about-groups" }, String(info.groups)),
                     h("dt", {}, t("aboutSize")), h("dd", { class: "about-size" }, formatBytes(info.bytes))),
-                h("p", {}, h("a", { class: "about-privacy", href: "privacy.html", target: "_blank", rel: "noopener noreferrer" }, t("aboutPrivacyLink"))),
+                h("p", {}, h("a", { class: "about-privacy", href: "privacy.html", target: "_blank", rel: "noopener noreferrer" }, t("aboutPrivacyLink")),
+                    " · ", h("a", { class: "about-help", href: "help.html", target: "_blank", rel: "noopener noreferrer" }, t("aboutHelpLink"))),
                 h("p", { class: "settings-hint" }, t("diagnosticsHint")),
                 copy
             ];

@@ -70,6 +70,7 @@ My TODO List keeps your TODO items in a browser tab, on your own device, with no
 - **Keyboard and screen readers:** every list, tree and dialog can be used with the keyboard; changes are announced.
 - **Backup and restore:** export all data to a file and import it again (merge or replace); the data is backed up automatically before an import, and the import report lists every repair.
 - **Light and dark theme:** follows the system or can be set in Settings.
+- **Built-in help:** a user guide inside the extension (press F1) with a contents list, and five example lists (a first-steps list, a project with subitems, a weekly plan, reading and shopping lists and a release checklist) that you can add to your own data with one click and take back with Undo.
 - **Private and offline:** works without a network connection; no data leaves the device.
 
 ## Screenshots

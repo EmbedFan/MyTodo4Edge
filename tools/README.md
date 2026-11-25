@@ -27,10 +27,12 @@ manifest. The zip is reproducible (same sources give the same bytes) and is read
 |---|---|
 | `node extension/tests/run-node.mjs` | the unit suites that need no browser |
 | `node tools/run-tests.mjs [page ...]` | all test pages (or the named ones) in headless Edge with the extension loaded |
+| `node tools/build-docs.mjs [--check]` | writes `docs/USERGUIDE.html` and the help page `extension/app/help.html` from `docs/USERGUIDE.md`; `--check` only verifies that they are up to date (FEAT-0001) |
+| `node tools/help-check.mjs [screenshotDir]` | real Edge: the Help button and F1, adding an example, live sync, Undo (FEAT-0001) |
 | `node tools/ac-coverage.mjs` | AC-73: every AC-01..AC-94 has a test tag, a suite that names it, and (manual ones) a checklist section |
 | `node tools/check-store-listing.mjs` | AC-75: `store-listing.md` matches the manifest, the privacy page and the screenshots |
 | `node tools/offline-check.mjs` | AC-30 / AC-29: no network API or remote origin; the app works with the network disabled |
-| `node tools/a11y-check.mjs` | AC-34 / 53 / 56: contrast, names, ids, ARIA references, Tab order and dialog focus in both themes |
+| `node tools/a11y-check.mjs` | AC-34 / 53 / 56: contrast, names, ids, ARIA references, Tab order and dialog focus in both themes; `A11Y_PAGE=app/help.html` audits the help page |
 | `node tools/measure-ui.mjs` | AC-41: open, select, change group, search and drag times on the 1,000-item fixture |
 | `node tools/measure-fixture.mjs` | cost of the safe write path on the 1,000-item fixture |
 | `node tools/compat-check.mjs [msedge.exe]` | the six compatibility checks of plan 2.2 (run it on each Edge version) |

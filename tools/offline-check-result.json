@@ -1,12 +1,12 @@
 {
-  "checkedAt": "2026-11-25T16:34:50.923Z",
+  "checkedAt": "2026-11-25T18:34:57.571Z",
   "staticFindings": [],
   "started": true,
   "itemsBefore": 179,
   "itemsAfterCreate": 180,
   "itemsAfterReload": 180,
   "errorBanner": false,
-  "requests": 216,
+  "requests": 218,
   "requestsOutsideTheExtension": [],
   "failedLoads": [],
   "findings": 0
