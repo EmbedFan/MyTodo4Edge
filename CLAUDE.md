@@ -19,6 +19,7 @@ Phase 1 delivered: manifest/service worker, layout shell and theme, utilities an
 - Real-Edge checks in throw-away profiles (never your own profile): `tools/persistence-check.mjs`, `safe-mode-check.mjs`, `first-start-check.mjs`, `error-check.mjs`, `compat-check.mjs`, `measure-fixture.mjs`, `screenshot.mjs <outDir>`.
 - Manual checks: `extension/tests/manual-checklist.md` (one section per feature, results table per section).
 - Icons: `tools/make-icons.ps1` renders the PNGs from the same drawing as `assets/icons/icon.svg`.
+- Phase 7 tooling (all in `tools/`, see `tools/README.md`): `package.mjs` (release zip into `dist/`, with checks), `ac-coverage.mjs` (AC-73), `check-store-listing.mjs` (AC-75), `offline-check.mjs` (AC-30), `a11y-check.mjs`, `measure-ui.mjs` (AC-41), `store-screenshots.mjs`. The real-app checks seed the 1,000-item fixture and run in headless Edge with a throw-away profile; `node extension/tests/run-node.mjs` and the Edge test pages never load `app/main.js`, so run `tools/first-start-check.mjs` or `offline-check.mjs` after changing it.
 
 Conventions in the code: components never touch storage; every change is one `StorageManager.transaction` (rules from `core/relationship-rules.js` work in place on `tx.workingTodos()` and report changed ids); all user-visible text is in `_locales/en/messages.json` and set as text; `core/chrome-adapter.js` is the only file that calls `chrome.storage`. A test (AC-72) enforces the last rule.
 

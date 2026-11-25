@@ -64,6 +64,9 @@ if (!isBrowser) {
             assert.deepEqual(m.rowTitles("group"), ["Parent", "Kid two", "Kid three"]);
             assert.equal(m.host.querySelector(".related-group .related-row.is-selected .related-row-title").textContent, "Parent", "the open item is highlighted");
             assert.equal(m.host.querySelector(".related-group .related-row.is-selected").getAttribute("aria-selected"), "true");
+            // 7.3: "Kid two" and "Kid three" are in the Subitems and the Group section: every element id must still be unique
+            const ids = [...m.host.querySelectorAll("[id]")].map((el) => el.id);
+            assert.equal(new Set(ids).size, ids.length, `duplicate ids: ${ids.filter((id, i) => ids.indexOf(id) !== i).join(", ")}`);
             assert.ok(k1);
         } finally { m.cleanup(); }
     });

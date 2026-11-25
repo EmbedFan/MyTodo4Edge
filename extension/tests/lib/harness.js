@@ -30,6 +30,7 @@ export async function runAll() {
     for (const entry of registry) {
         if (entry.skip !== undefined) { results.push({ name: entry.name, status: "skip", reason: entry.skip, ms: 0 }); continue; }
         const started = performance.now();
+        if (typeof window !== "undefined") window.__currentTest = `${results.length + 1}/${registry.length} ${entry.name}`;          // for tools/run-tests.mjs when a page does not finish
         try {
             // A test that never finishes fails after 20 s instead of blocking the whole page.
             let timer;

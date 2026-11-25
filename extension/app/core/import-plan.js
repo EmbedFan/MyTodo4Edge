@@ -208,7 +208,10 @@ export function buildImportResult(local, imported, { mode = IMPORT_MODES.MERGE, 
     if (renumbered > 0) report.push({ code: "renumbered", count: renumbered });
 
     const counts = previewCounts(local, imported, { mode });
-    return { todos, groups, settings: merged, counts: { ...counts, groupsAdded, groupsMerged }, report, groupMap, defaultGroupId };
+    // The ids behind "added" and "overwritten", so the report (7.1) can list the titles.
+    const items = { added: [], overwritten: [] };
+    for (const id of Object.keys(imported.todos)) (Object.hasOwn(local.todos, id) ? items.overwritten : items.added).push(id);
+    return { todos, groups, settings: merged, counts: { ...counts, groupsAdded, groupsMerged }, items, report, groupMap, defaultGroupId };
 }
 
 function renumberClashes(todos, importedTodos) {

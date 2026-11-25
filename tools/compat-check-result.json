@@ -24,7 +24,7 @@
     "fileTabOpened": false,
     "urls": [
       "edge://sync-confirmation-dialog/",
-      "chrome-extension://blgbomidfmekdmabicomopmlmpioepom/app/index.html",
+      "chrome-extension://blgbomidfmekdmabicomopmlmpioepom/app/index.html#view=group:9a83f987-5fa3-4374-8ae7-caf81d4b7d0a",
       "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold/_generated_background_page.html",
       "chrome-extension://ncbjelpjchkpbikbpkcchkhkblodoama/_generated_background_page.html",
       "chrome-extension://fikbjbembnmfhppjfnmfkahdhfohhjmg/_generated_background_page.html",
@@ -32,8 +32,8 @@
       "about:blank",
       "chrome-extension://nkeimhogjdpnpccoofpliimaahmaaome/thunk.js",
       "chrome-extension://ndcpkimcihhghdcddljkfmmjccdmcmof/background.rollup.js",
-      "chrome-extension://admccjkmockfdflocgggjfgdacdodkdf/background.js",
-      "chrome-extension://blgbomidfmekdmabicomopmlmpioepom/background/service-worker.js"
+      "chrome-extension://blgbomidfmekdmabicomopmlmpioepom/background/service-worker.js",
+      "chrome-extension://admccjkmockfdflocgggjfgdacdodkdf/background.js"
     ]
   },
   "check4": [

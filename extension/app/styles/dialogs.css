@@ -60,6 +60,9 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--border); bo
 /* Import dialogs (feature 3.8) */
 .import-notes { max-height: 40vh; overflow: auto; margin: 4px 0 8px; padding-left: 20px; }
 .import-notes li { margin: 4px 0; }
+.import-section { margin: 8px 0; border: 1px solid var(--border, currentColor); border-radius: 6px; padding: 4px 10px; }
+.import-section > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.import-section > summary:focus-visible { outline: 2px solid var(--focus, currentColor); outline-offset: 2px; }
 .import-dialog { width: min(560px, 94vw); }
 .import-mode { margin: 8px 0; }
 .import-mode label { margin-left: 4px; font-weight: 600; }

@@ -632,6 +632,143 @@ Expected: a dialog "Import finished" with "N new, N overwritten, N removed", the
 |---|---|---|
 | | | |
 
+## 7.1 Import report dialog
+
+**AC-51 (report part)** — The report lists repairs, dropped links, detached items and merged groups, and can be copied or saved.
+1. Automated: suite `Import result` (sections, text of the report, Copy and Save in the dialog).
+2. By hand: import a backup you edited (bad color, long title, `example.org` as a link, a link to a missing item, a parent in another group, a group with the name of an existing one), with Merge, then with Replace.
+
+Expected: sections Added, Overwritten, Repaired, Links dropped, Items detached, Groups merged (only the ones that have entries), each with its count; Added and Overwritten list item titles and start collapsed; the others start open. Changed titles, links and colors show their original text. [Copy report] puts the whole report on the clipboard and [Save as text file] downloads `mytodo-import-report-YYYY-MM-DD.txt`; both announce what happened. [Restore] still works.
+
+- [ ] Each section can be opened and closed with the keyboard (Enter or Space on its heading) and a screen reader reads its name and count.
+- [ ] The copied and the saved text is complete, also with hundreds of entries (the dialog itself lists the first 300 per section and says how many more).
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 7.2 Performance pass
+
+**AC-41** — The section 21 targets are met on the 1,000-item fixture.
+1. Run `node tools/measure-ui.mjs` (real app in headless Edge, throw-away profile, 1,000 items, median of 7 runs; writes `tools/measure-ui-result.json`).
+2. By hand: load the 1,000-item fixture, open the application, click items, switch groups, type in the search box, drag an item.
+
+Result of 2026-11-25 (Edge 158, headless): open application 287 ms (target 1000); select item 63 ms (100); change group 50 ms (200); search 150 ms (200); a drag start with 20 drag-over steps 18 ms; 60 rows in the DOM (2,706 nodes). All targets met. Selecting an item no longer rebuilds the rows (only the selection marks change).
+
+Not re-measured in this pass (aborted at the owner's request): the storage write of the whole `todos` key. The Phase 1 figure still stands: about 400 ms per saved edit at 1,000 items, which is non-blocking (the UI thread stays free).
+
+- [ ] Dragging an item over the list feels smooth (no visible stutter).
+- [ ] Typing in the search box feels immediate; the first search after opening can take up to about 300 ms.
+
+| Last run | Result | Tester |
+|---|---|---|
+| 2026-11-25 | UI targets met (tools/measure-ui.mjs) | Claude |
+
+## 7.3 Accessibility verification
+
+**AC-34, AC-53, AC-56, AC-62** — ARIA roles and managed focus; contrast of at least 4.5:1 in both themes; every list, tree, tile grid and the sidebar operable with the keys of plan section 5; save status, toasts, search counts and errors announced.
+1. Automated: `node tools/a11y-check.mjs` (real app, 1,000-item fixture, light and dark theme). It checks the computed contrast of every visible text (4.5:1, 3:1 for large text), that every control has an accessible name, unique ids, valid `aria-labelledby` / `aria-controls` / `aria-describedby` targets, 80 Tab stops without a trap or a lost focus indicator, and that the Settings dialog keeps Tab inside and gives the focus back on Escape. Writes `tools/a11y-check-result.json`.
+2. By hand, keyboard only (no mouse): go through every feature with the keys of section 5: header, sidebar, filter bar, table, tiles, nested tree, editor, related panel, preview, action menu, every dialog. Drag and drop is excluded.
+3. By hand, with Narrator (Win+Ctrl+Enter) or NVDA: the live regions and the focus rules below.
+
+Result of 2026-11-25 for step 1 (Edge 158, headless): light and dark theme, 435 controls, 1,010 texts: no contrast finding, no unnamed control, no broken reference; one finding fixed: the related panel used the same element id twice when an item was in two sections (a subitem of the open item's group); the ids now contain the section. Keyboard: 80 Tab stops, no trap, a visible focus indicator on each; Settings: no focus leak, Escape closes it, the focus returns to the gear button.
+
+Steps 2 and 3 need a person: they are not done by the tool.
+
+- [ ] Keyboard only: every list, tree, tile grid and the sidebar can be operated; there is no keyboard trap; the focus is always visible (also in Windows high-contrast mode).
+- [ ] After a delete the focus is on the next item (or the previous one, or the list); after an undo on the restored item; after a dialog closes on the control that opened it; after a search it stays in the search box.
+- [ ] Screen reader: "All changes saved" / "Saving…" / "Not saved", toasts, "N results", drag results, "Updated in another tab" are announced once, politely; failed writes and conflicts are announced as alerts.
+- [ ] Item colors chosen by the user and group / virtual-view colors keep readable text (the text color follows the background).
+- [ ] The dialogs and the preview are announced with their name when they open.
+
+| Last run | Result | Tester |
+|---|---|---|
+| 2026-11-25 | Step 1 (tools/a11y-check.mjs): no findings after the fix; steps 2 and 3 pending | Claude |
+
+## 7.4 Full functional test and offline run
+
+**AC-30** — With the network disabled, the whole manual checklist passes.
+**AC-70** — Every operation of Phases 2–6 is undoable, announced to screen readers and covered by an acceptance criterion.
+**AC-73** — This file has a section for every `[manual]` criterion.
+1. Automated: `node tools/offline-check.mjs` (static scan of the shipped code for network APIs and remote origins; the real app with the network disabled: start, 1,000 items, New TODO, reload, no request outside the extension, no failed load). `node tools/ac-coverage.mjs` (AC-73: every AC-01..AC-94 has a test tag; every automated one is named in a suite; every `[manual]` one is named in a section here with a results table). `node tools/run-tests.mjs` and `node extension/tests/run-node.mjs` (all suites).
+2. By hand: turn Wi-Fi off (or unplug the cable), load the extension, and go through every other section of this file; mark each result. Then turn the network on and check that nothing changed.
+
+Expected: every section passes with no network; no request leaves the extension.
+
+AC-70 audit (2026-11-25): the transactions that do not create an undo entry are exactly the system operations — first start, integrity check, export, the pre-import backup and the import itself (the one operation the plan excludes), delete of the backup, recovery entries, settings, and undo / clear undo history. Every operation on items, groups and relationships goes through a transaction with an undo entry, and the sections "Undo for Phase 2 / 3 / 5 operations" (2.13, 3.13, 5.7) and the other undo sections above have their own tests. Whether each is announced to a screen reader is part of the manual screen-reader run in 7.3.
+
+Result of 2026-11-25: `tools/offline-check.mjs`: 115 shipped files, no network API and no remote origin, manifest without host permissions; offline run: app started, item created and kept after a reload, 216 requests, none outside the extension, none failed. `tools/ac-coverage.mjs`: all 94 criteria are in the table with a tag and every automated criterion is named in a suite; the manual criteria AC-59 (packaging, 7.7) and AC-75 (store text, 7.6) get their sections with those features.
+
+- [ ] The offline run by hand: every section of this file passes with the network off.
+- [ ] `node tools/ac-coverage.mjs` reports no gap (after 7.6 and 7.7).
+
+| Last run | Result | Tester |
+|---|---|---|
+| 2026-11-25 | Automated parts pass; the by-hand run of the whole checklist is pending | Claude |
+
+## 7.5 Edge compatibility test
+
+**AC-71** — The table in plan section 2.2 has a result for each check (re-run on the minimum and the current Edge).
+1. On each Edge version: run `node tools/compat-check.mjs <path-to-msedge.exe>` and compare the table in plan section 2.2 with `tools/compat-check-result.json`.
+2. On each Edge version: run the core flows: `node tools/persistence-check.mjs`, `conflict-check.mjs`, `editor-check.mjs`, `first-start-check.mjs`, `safe-mode-check.mjs`, `error-check.mjs` (all take the Edge path from `MSEDGE` or the default), and the test pages (`node tools/run-tests.mjs`).
+3. By hand on each version: create, edit, undo, groups, import / export, two tabs; then reload the extension in `edge://extensions` with the app open in a tab (AC-87: the banner "My TODO List was updated").
+
+Expected: every row of the table has a result and a date for both versions; every tool prints PASS only.
+
+Result of 2026-11-25 on **Edge 158.0.4370.33** (the current Edge on the test machine): all six compatibility checks give the same result as on 2026-11-24 (Manifest V3, `navigator.locks`, `Intl.PluralRules`, `crypto.randomUUID`, `:focus-visible`, `prefers-color-scheme`; tab lookup without the `tabs` permission; `file:` link blocked by default; locks serialise; anchor download wrote the file; `onChanged` fires in the writing tab). The plan table has the new date. Core flows: persistence-check (data survives closing and reopening Edge, two tabs, four concurrent writes), conflict-check (all three conflict choices, delete in another tab, recovery entries), editor-check, first-start-check, safe-mode-check and error-check all pass; the test pages pass (155 / 541 / 12 / 87). Five of these tools asserted old Phase 1–2 screens (a single list, a status bar that read only "0 items") and were brought up to date with the Epic 4 screens; no application behaviour changed for that.
+
+**Not done: the minimum Edge 110.** No Edge 110 is installed on the test machine and none was downloaded. The table row stays as "not run on a real Edge 110"; the APIs it depends on are documented as available in Chromium 99 or earlier. It is an open item for the owner: install Edge 110 (or a build as near to it as is available), run steps 1–3, and fill in the table.
+
+Also not done by tool (it cannot be run headless): the extension-update banner (AC-87) on either version.
+
+- [ ] Edge 110 (minimum): the six checks and the core flows pass; the plan table is updated with the version and date.
+- [ ] Current Edge by hand: create, edit, undo, groups, import / export, two tabs.
+- [ ] Reload the extension with the app open in a tab: the banner appears, editing is disabled, Reload this tab works (both versions).
+
+| Last run | Result | Tester |
+|---|---|---|
+| 2026-11-25 | Edge 158: tools and test pages pass; Edge 110: not run; by-hand steps pending | Claude |
+
+## 7.6 Store text and screenshots
+
+**AC-75** — `tools/store-listing.md` exists and matches the manifest permissions.
+1. Automated: `node tools/check-store-listing.mjs` (the permissions table lists exactly `storage` and `unlimitedStorage` with the agreed justifications; name, version and short description equal the manifest; every privacy sentence of the privacy page is in the listing; 3 to 5 screenshots are named and exist; the icons exist). `node tools/store-screenshots.mjs` makes the screenshots (1280 × 800) from the 1,000-item fixture.
+2. By hand: read `tools/store-listing.md` next to `app/privacy.html` (Settings → About → Privacy) and `manifest.json`; look at each screenshot in `tools/store-screenshots/`.
+
+Expected: the listing says nothing the extension does not do (no host permissions, no remote code, no data collection, unsaved text kept locally for up to 30 days); the screenshots show table, tiles, tree with the related-items panel, settings, light and dark theme.
+
+Result of 2026-11-25: `check-store-listing.mjs` reports no mismatch; five screenshots made (`01-table-light`, `02-tiles-dark`, `03-tree-relationships`, `04-settings-light`, `05-table-dark`).
+
+Open for the owner: the support contact and the privacy policy URL (store account fields); the screenshots show the synthetic fixture (lorem-ipsum text), so look at them and replace them if they are not what you want to show.
+
+- [ ] The long description matches what the extension does in the build that is submitted.
+- [ ] Support contact and privacy policy URL are filled in on the store page.
+- [ ] The screenshots were looked at and accepted (or replaced).
+
+| Last run | Result | Tester |
+|---|---|---|
+| 2026-11-25 | Automated check passes; owner items open | Claude |
+
+## 7.7 Packaging
+
+**AC-59** — The packaged zip contains only the `extension/` content without `tests/`, and the privacy statement is present.
+**AC-29** — A scan of `extension/` finds only files written for this project, and `manifest.json` lists no remote origins.
+1. Run `node tools/package.mjs`. It checks the manifest (semantic version, only `storage` and `unlimitedStorage`, no host permissions, no remote origin in the CSP), the files (only js / html / css / json / png / svg, no third-party or minified files, no network API or remote resource), the privacy page, the locale and the icons, and `tools/store-listing.md` (via `tools/check-store-listing.mjs`); then it writes `dist/my-todo-list-<version>.zip` and reads it back.
+2. Unzip the file into an empty folder with a different tool (Explorer or `Expand-Archive`) and compare: no `tests/` folder, `manifest.json` at the root, `app/privacy.html` present, the files equal to those of `extension/`.
+3. Load the unzipped folder with **Load unpacked** in `edge://extensions` and open the application.
+4. Look through the file list of the zip: every file is one written for this project.
+
+Expected: the build prints the file count and the SHA-256; building twice gives the same SHA-256; a folder with a `jquery-*.js` file, a network call or an unknown file type is refused and no zip is written.
+
+Result of 2026-11-25: build OK — 120 files, 234,075 bytes zipped, sha256 `c1e935c4e4105b659e0d4b3032deba9cc847c7fe6fe8994d6b4058ae45d14bf3`; built twice with the same SHA-256. Unzipped with .NET `ZipFile` (not my reader): the same 120 files as `extension/` minus `tests/`, every file byte-identical, no `tests/`, privacy page present. A copy of the extension with `lib/jquery-3.js` (containing a `fetch` call) and `tool.exe` was refused and no zip was written. The unzipped package loaded in real Edge passes `first-start-check.mjs` (`EXT_DIR` set to the unzipped folder). AC-29: the static scan (`tools/offline-check.mjs` and the checks of `package.mjs`) finds no network API, no remote origin, no host permission and only our own file types; that the 106 scripts were written for this project cannot be proven by a tool — it rests on the repository history (`git log`) and on there being no `node_modules`, library or minified file.
+
+- [ ] Step 4 by hand: skim the file list of the zip and confirm every file is ours.
+- [ ] Load the package on the minimum Edge (see 7.5) as well.
+
+| Last run | Result | Tester |
+|---|---|---|
+| 2026-11-25 | Build, read-back, independent unzip, refusal of bad input and Edge load pass; step 4 by hand pending | Claude |
+
 ## 3.11 Export reminder
 
 **AC-68** — The last-exported date turns amber after 30 days or 50 changes; clicking it exports; the reminder can be switched off.

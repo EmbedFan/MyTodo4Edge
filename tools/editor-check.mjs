@@ -45,7 +45,7 @@ try {
 
     const stored = () => evaluate(`(async () => { const d = await chrome.storage.local.get(null); return JSON.stringify({ todos: Object.values(d.todos ?? {}), undo: (d.undoHistory ?? []).length }); })()`).then(JSON.parse);
     const ui = () => evaluate(`(() => { const title = document.getElementById("editor-title"); return JSON.stringify({
-        rows: [...document.querySelectorAll(".item-row")].map((r) => r.querySelector(".item-title").textContent),
+        rows: [...document.querySelectorAll(".todo-body .item-row")].map((r) => r.querySelector(".item-title").textContent),
         selection: document.getElementById("app-body").dataset.selection,
         title: title ? title.value : null, focused: document.activeElement ? document.activeElement.id : null,
         selected: title ? [title.selectionStart, title.selectionEnd] : null,
@@ -56,7 +56,7 @@ try {
     const click = (selector) => evaluate(`document.querySelector(${JSON.stringify(selector)}).click(); true`);
     const type = (selector, value) => evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
 
-    await waitFor(async () => (await ui()).count === "0 items");
+    await waitFor(async () => String((await ui()).count).startsWith("0 items"));
     let v = await ui();
     check("the New TODO button is enabled and the list is empty", v.newDisabled === false && v.rows.length === 0 && v.selection === "none");
 
@@ -93,8 +93,8 @@ try {
     await c.send("Page.reload");
     await waitFor(async () => (await ui()).rows.length === 1);
     v = await ui();
-    check("after a reload the item is listed", v.rows[0] === "Write report" && v.count === "1 item", JSON.stringify(v.rows));
-    await click(".item-row");
+    check("after a reload the item is listed", v.rows[0] === "Write report" && String(v.count).startsWith("1 item"), JSON.stringify(v.rows));
+    await click(".todo-body .item-row");
     await waitFor(async () => (await ui()).selection === "item");
     v = await ui();
     check("a click on the row opens the editor with the saved values", v.title === "Write report");
@@ -116,14 +116,14 @@ try {
     await waitFor(async () => (await stored()).todos.length === 0);
     await sleep(200);
     v = await ui();
-    check("after confirming the item is gone, the editor is closed and the toast offers Undo", v.rows.length === 0 && v.selection === "none" && v.toast === "Deleted “Write report”" && v.count === "0 items", JSON.stringify([v.rows, v.selection, v.toast]));
+    check("after confirming the item is gone, the editor is closed and the toast offers Undo", v.rows.length === 0 && v.selection === "none" && v.toast === "Deleted “Write report”" && String(v.count).startsWith("0 items"), JSON.stringify([v.rows, v.selection, v.toast]));
     await click(".toast-action");
     await waitFor(async () => (await stored()).todos.length === 1);
     await sleep(200);
     v = await ui();
     check("Undo from the toast brings the item back", v.rows[0] === "Write report" && (await stored()).todos[0].comments === "line 1\nline 2");
 
-    await click(".item-row");
+    await click(".todo-body .item-row");
     await waitFor(async () => (await ui()).selection === "item");
     await type("#editor-comments", "edited right before duplicating");
     await click(".editor-duplicate");

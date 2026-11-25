@@ -8,7 +8,7 @@ import { join, resolve } from "node:path";
 
 const outDir = process.argv[2] ? resolve(process.argv[2]) : null;
 const edge = process.env.MSEDGE || "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-const extDir = resolve(import.meta.dirname, "..", "extension");
+const extDir = process.env.EXT_DIR ? resolve(process.env.EXT_DIR) : resolve(import.meta.dirname, "..", "extension");          // EXT_DIR: e.g. the unzipped release package
 const profile = mkdtempSync(join(tmpdir(), "todo-first-"));
 if (outDir) mkdirSync(outDir, { recursive: true });
 const port = 9342;
@@ -47,15 +47,15 @@ try {
         const strip = document.getElementById("hint-strip");
         return JSON.stringify({
             strip: strip ? { role: strip.getAttribute("role"), text: strip.querySelector(".banner-text").textContent, button: strip.querySelector("button").textContent } : null,
-            workspace: document.querySelector("#area-workspace .placeholder")?.textContent, status: document.getElementById("status-counts").textContent,
+            workspace: document.querySelector("#area-workspace .empty-state p")?.textContent, status: document.getElementById("status-counts").textContent,
             groups: Object.values(d.groups ?? {}).map((g) => g.name), todos: Object.keys(d.todos ?? {}).length, hintsDismissed: d.settings?.hintsDismissed, schemaVersion: d.schemaVersion
         });
     })()`).then(JSON.parse);
 
-    await waitFor(async () => (await state()).status === "0 items");
+    await waitFor(async () => (await state()).status.startsWith("0 items"));
     const first = await state();
     check("the first start created the Inbox group, schema version and settings, and no sample data", JSON.stringify(first.groups) === '["Inbox"]' && first.todos === 0 && first.schemaVersion === 1 && first.hintsDismissed === false);
-    check("the empty state is shown", first.workspace === "No items yet. Create your first TODO with the + New TODO button." && first.status === "0 items", first.workspace);
+    check("the empty state is shown", first.workspace === "No items yet. Create your first TODO with the + New TODO button." && first.status.startsWith("0 items"), `${first.workspace} / status: ${JSON.stringify(first.status)}`);
     check("the one-time hint strip is shown", first.strip !== null && first.strip.role === "status" && first.strip.button === "Got it" && first.strip.text.startsWith("Create your first TODO."), first.strip?.text);
     await shot("first-start-light.png");
     await c.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] });

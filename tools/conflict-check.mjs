@@ -51,7 +51,7 @@ async function openApp(url) {
         type: (selector, value) => evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`),
         ui: () => evaluate(`JSON.stringify({ title: document.getElementById("editor-title") ? document.getElementById("editor-title").value : null,
             comments: document.getElementById("editor-comments") ? document.getElementById("editor-comments").value : null,
-            selection: document.getElementById("app-body").dataset.selection, rows: [...document.querySelectorAll(".item-row .item-title")].map((e) => e.textContent),
+            selection: document.getElementById("app-body").dataset.selection, rows: [...document.querySelectorAll(".todo-body .item-row .item-title")].map((e) => e.textContent),
             banner: document.querySelector('.banner[data-id="edit-conflict"]') ? [...document.querySelectorAll('.banner[data-id="edit-conflict"] button')].map((b) => b.textContent) : null,
             saveHidden: document.querySelector(".editor-save") ? document.querySelector(".editor-save").hidden : null,
             indicator: document.querySelector(".save-indicator") ? document.querySelector(".save-indicator").textContent : null,
@@ -75,7 +75,7 @@ try {
 
     const B = await openApp(url);
     await waitFor(async () => (await B.ui()).rows.length === 1);
-    await B.click(".item-row");
+    await B.click(".todo-body .item-row");
     await waitFor(async () => (await B.ui()).title === "Shared item");
 
     // --- 1. A changed item without unsaved edits in A is simply shown
@@ -133,9 +133,9 @@ try {
 
     // --- 6. recovery entries (feature 2.11): a conflict that is never decided leaves the text behind, offered at the next start
     const metaRecovery = () => A.evaluate(`chrome.storage.local.get("meta").then((d) => JSON.stringify((d.meta && d.meta.recovery) || []))`).then(JSON.parse);
-    await A.click(".item-row");
+    await A.click(".todo-body .item-row");
     await waitFor(async () => (await A.ui()).title === "Mine wins");
-    await B.click(".item-row");
+    await B.click(".todo-body .item-row");
     await waitFor(async () => (await B.ui()).title === "Mine wins");
     await A.type("#editor-comments", "text typed in A during a conflict");
     await B.type("#editor-comments", "text typed in B");

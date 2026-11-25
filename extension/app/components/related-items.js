@@ -48,9 +48,10 @@ export function createRelatedItems({ host, storage, search, events, settings = n
         section.body.hidden = isCollapsed;
     }
 
-    function row(item, { selected }) {
+    // section is part of the id: an item can be in two sections (a subitem of the same group), and ids must stay unique.
+    function row(item, { selected, section }) {
         const groupName = storage.getGroup(item.groupId)?.name ?? "";
-        const el = h("li", { role: "option", class: `related-row${selected ? " is-selected" : ""}`, id: `related-row-${item.id}`, tabindex: "-1", "aria-selected": String(selected), dataset: { id: item.id },
+        const el = h("li", { role: "option", class: `related-row${selected ? " is-selected" : ""}`, id: `related-${section}-row-${item.id}`, tabindex: "-1", "aria-selected": String(selected), dataset: { id: item.id },
             title: item.title, onclick: () => choose(item.id),
             oncontextmenu: (event) => { const handler = event.shiftKey ? onActionMenu : onPreview; if (!handler) return; event.preventDefault(); handler(item.id, { x: event.clientX, y: event.clientY }, el); } },
             h("span", { class: "state-icon", "aria-hidden": "true" }, ICONS[item.state] ?? ""), h("span", { class: "visually-hidden" }, `${stateLabel(item.state)}: `),
@@ -79,7 +80,7 @@ export function createRelatedItems({ host, storage, search, events, settings = n
         const fill = (key, items, countText, selectedId = null) => {
             const section = sections[key];
             section.title.textContent = countText;
-            section.list.replaceChildren(...(items.length > 0 ? items.map((item) => row(item, { selected: item.id === selectedId })) : [h("li", { class: "related-none", role: "presentation" }, t("relatedNothing"))]));
+            section.list.replaceChildren(...(items.length > 0 ? items.map((item) => row(item, { selected: item.id === selectedId, section: key })) : [h("li", { class: "related-none", role: "presentation" }, t("relatedNothing"))]));
         };
         fill("subitems", kids, t("relatedSubitems", [String(kids.length)]));
         fill("links", links, t("relatedLinks", [String(links.length)]));

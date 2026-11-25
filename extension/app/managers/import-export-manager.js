@@ -106,7 +106,7 @@ export class ImportExportManager {
     // ---------------------------------------------------------------- import: apply
 
     // Applies a prepared import. options: mode ("merge" | "replace"), importSettings (default false).
-    // Returns { ok: true, counts, report, backupSavedAt }
+    // Returns { ok: true, counts, items: { added: ids, overwritten: ids }, report, backupSavedAt }
     //      or { ok: false, reason: "backupFailed" } (nothing changed)
     //      or { ok: false, reason: "applyFailed", restored: true | false, error } (the backup was restored in one write).
     async applyImport(prepared, { mode = IMPORT_MODES.MERGE, importSettings = false } = {}) {
@@ -137,7 +137,7 @@ export class ImportExportManager {
                 tx.setUndoHistory([]);
                 if (mode === IMPORT_MODES.REPLACE) tx.setMeta("recovery", []);
                 tx.setMeta("checkedRevision", 0);                           // not checked yet: the integrity check below runs for sure
-                outcome = { counts: result.counts, report: [...prepared.report, ...result.report] };
+                outcome = { counts: result.counts, items: result.items, report: [...prepared.report, ...result.report] };
             }, { label: "import", undo: false });
         } catch (error) {
             const restored = await this.#restoreAfterFailure();
@@ -149,7 +149,7 @@ export class ImportExportManager {
         try { checked = await runIntegrityCheck(this.#storage, { force: true }); } catch { /* the check runs again at the next start */ }
         const report = [...outcome.report, ...checked.repairs.map((repair) => ({ ...repair, source: "check" }))];
         this.#events.emit(EVENTS.IMPORT_COMPLETED, { counts: outcome.counts });
-        return { ok: true, counts: outcome.counts, report, backupSavedAt: savedAt };
+        return { ok: true, counts: outcome.counts, items: outcome.items, report, backupSavedAt: savedAt };
     }
 
     // ---------------------------------------------------------------- the backup slot (feature 3.9 builds the dialogs on this)

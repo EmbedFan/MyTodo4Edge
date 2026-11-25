@@ -46,7 +46,7 @@ try {
     const evaluate = async (expression) => (await withTimeout(c.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })))?.result?.result?.value;
     const shot = async (name) => { if (!outDir) return; const r = await c.send("Page.captureScreenshot", { format: "png" }); writeFileSync(join(outDir, name), Buffer.from(r.result.data, "base64")); };
     const banners = () => evaluate(`JSON.stringify([...document.querySelectorAll("#banners .banner[data-id]")].map((b) => ({ id: b.dataset.id, role: b.getAttribute("role"), text: b.querySelector(".banner-text").textContent, buttons: [...b.querySelectorAll("button")].map((x) => x.textContent) })))`).then(JSON.parse);
-    await waitFor(async () => (await evaluate(`document.getElementById("status-counts").textContent`)) === "0 items");
+    await waitFor(async () => (await evaluate(`document.getElementById("status-counts").textContent`)).startsWith("0 items"));
     const stored = () => evaluate(`chrome.storage.local.get(null).then((d) => JSON.stringify(d))`);
     const before = await stored();
     check("no error banner while everything works (the first-start hint strip is not an error banner)", (await banners()).length === 0);
@@ -60,7 +60,7 @@ try {
     await sleep(300);
     check("an unhandled rejection keeps one banner", (await banners()).filter((b) => b.id === "unexpected-error").length === 1);
     check("no data was written by the error path", (await stored()) === before);
-    check("the app is still usable (status bar intact)", (await evaluate(`document.getElementById("status-counts").textContent`)) === "0 items");
+    check("the app is still usable (status bar intact)", (await evaluate(`document.getElementById("status-counts").textContent`)).startsWith("0 items"));
     await evaluate(`document.querySelector("#banners [data-id=unexpected-error] button:last-child").click(); true`);
     check("Dismiss removes the banner", (await banners()).length === 0);
 

@@ -42,15 +42,22 @@ try {
         const url = base + name;
         const target = await (await fetch(`http://127.0.0.1:${port}/json/new?${url}`, { method: "PUT" })).json();
         const c = await connect(target.webSocketDebuggerUrl);
+        // A page opened behind another tab gets throttled timers; the timer-heavy suites then crawl. Make it the visible, focused one.
+        await c.send("Page.bringToFront");
+        await c.send("Emulation.setFocusEmulationEnabled", { enabled: true });
         const value = await waitFor(async () => {
             const r = await c.send("Runtime.evaluate", { expression: "window.__testResults ? JSON.stringify(window.__testResults) : null", returnByValue: true });
             return r.result?.result?.value;
-        }, 60000);
+        }, 150000);
         const mode = await c.send("Runtime.evaluate", { expression: "document.querySelector('.test-mode')?.textContent ?? null", returnByValue: true });
+        const tail = value ? null : await c.send("Runtime.evaluate", { expression: "'running: ' + (window.__currentTest ?? '(unknown)')", returnByValue: true });
         c.close();
         await fetch(`http://127.0.0.1:${port}/json/close/${target.id}`);
 
-        if (!value) { console.log(`${name}: no result (page did not finish)`); failedTotal++; continue; }
+        if (!value) {
+            console.log(`${name}: no result (page did not finish); the page ends with:\n${tail?.result?.result?.value ?? "(unreadable)"}`);
+            failedTotal++; continue;
+        }
         const data = JSON.parse(value);
         console.log(`${name} [${mode.result?.result?.value}]: ${data.passed} passed, ${data.failed} failed, ${data.skipped} skipped`);
         for (const r of data.results) if (r.status === "fail") { console.log(`  FAIL ${r.name}\n    ${r.message}`); }

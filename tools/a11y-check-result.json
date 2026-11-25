@@ -1,0 +1,38 @@
+{
+  "measuredAt": "2026-11-25T16:33:24.008Z",
+  "themes": {
+    "light": {
+      "contrast": [],
+      "names": [],
+      "ids": [],
+      "refs": [],
+      "counts": {
+        "controls": 435,
+        "textsChecked": 1010
+      }
+    },
+    "dark": {
+      "contrast": [],
+      "names": [],
+      "ids": [],
+      "refs": [],
+      "counts": {
+        "controls": 435,
+        "textsChecked": 1010
+      }
+    }
+  },
+  "keyboard": {
+    "tabStops": 80,
+    "stuck": false,
+    "focusWithoutVisibleIndicator": [],
+    "focusOnInvisible": [],
+    "dialog": {
+      "opened": true,
+      "focusLeaks": 0,
+      "closedByEscape": true,
+      "focusReturnedTo": "settings"
+    }
+  },
+  "findings": 0
+}

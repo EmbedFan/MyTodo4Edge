@@ -39,3 +39,48 @@ export function describeReportEntry(entry, lookup) {
 
 // All entries as sentences, in the order of the report.
 export const describeReport = (report, lookup) => report.map((entry) => describeReportEntry(entry, lookup));
+
+// ---------------------------------------------------------------- the sections of the report (feature 7.1)
+
+const LINK_CODES = new Set(["danglingLink", "selfLink", "duplicateLink"]);
+const DETACH_CODES = new Set(["danglingParent", "differentGroupParent", "selfParent", "parentCycle", "tooDeep"]);
+
+// Which section a report entry belongs to: "linksDropped", "detached", "merged" or (everything else) "repaired".
+export function sectionOfEntry(entry) {
+    if (LINK_CODES.has(entry.code)) return "linksDropped";
+    if (DETACH_CODES.has(entry.code)) return "detached";
+    if (entry.code === "groupMerged") return "merged";
+    return "repaired";
+}
+
+// The sections in display order. title: the messages.json key of the heading (takes the count as $1);
+// open: whether the section starts expanded (the ones about repairs do, the long lists of titles do not).
+export const REPORT_SECTIONS = Object.freeze([
+    { key: "added", title: "importSectionAdded", open: false },
+    { key: "overwritten", title: "importSectionOverwritten", open: false },
+    { key: "repaired", title: "importSectionRepaired", open: true },
+    { key: "linksDropped", title: "importSectionLinksDropped", open: true },
+    { key: "detached", title: "importSectionDetached", open: true },
+    { key: "merged", title: "importSectionMerged", open: true }
+]);
+
+// outcome: the result of ImportExportManager.applyImport. Returns the non-empty sections in order:
+// [{ key, title, open, lines: string[] }]. Added and Overwritten list the item titles, the others the plain sentences of 3.10.
+export function buildReportSections(outcome, lookup) {
+    const lines = { added: [], overwritten: [], repaired: [], linksDropped: [], detached: [], merged: [] };
+    for (const id of outcome.items?.added ?? []) lines.added.push(lookup.todoTitle(id) ?? t("importReportUnknownItem"));
+    for (const id of outcome.items?.overwritten ?? []) lines.overwritten.push(lookup.todoTitle(id) ?? t("importReportUnknownItem"));
+    for (const entry of outcome.report ?? []) lines[sectionOfEntry(entry)].push(describeReportEntry(entry, lookup));
+    return REPORT_SECTIONS.filter((section) => lines[section.key].length > 0).map((section) => ({ ...section, lines: lines[section.key] }));
+}
+
+// The whole report as one plain text (for Copy and "Save as text file"); nothing is cut.
+export function reportAsText(outcome, lookup) {
+    const { counts } = outcome;
+    const out = [t("importResultTitle"), t("importPreview", [String(counts.added), String(counts.overwritten), String(counts.removed)])];
+    if (counts.groupsAdded + counts.groupsMerged > 0) out.push(t("importResultGroups", [String(counts.groupsAdded), String(counts.groupsMerged)]));
+    const sections = buildReportSections(outcome, lookup);
+    if (sections.length === 0 || sections.every((s) => s.key === "added" || s.key === "overwritten")) out.push("", t("importResultNothing"));
+    for (const section of sections) out.push("", t(section.title, [String(section.lines.length)]), ...section.lines.map((line) => `- ${line}`));
+    return `${out.join("\n")}\n`;
+}

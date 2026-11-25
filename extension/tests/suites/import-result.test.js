@@ -1,6 +1,6 @@
 // The import result (feature 3.10): the sentences of the report (Node and Edge) and the dialog (Edge). AC-35 (the user is told of every repair).
 import { assert, isBrowser, MemoryStorageAdapter, suite, test } from "../lib/harness.js";
-import { describeReport, describeReportEntry } from "../../app/core/import-report.js";
+import { buildReportSections, describeReport, describeReportEntry, reportAsText, sectionOfEntry } from "../../app/core/import-report.js";
 import { REPAIR_MESSAGE_KEYS } from "../../app/core/integrity-check.js";
 
 suite("Import result");
@@ -61,6 +61,40 @@ test("every code the import can produce has a sentence (no missing message)", ()
     }
 });
 
+test("AC-51 / 7.1: the report is sorted into sections; Added and Overwritten list titles; empty sections are left out", () => {
+    const outcome = {
+        counts: { added: 1, overwritten: 1, removed: 0, groupsAdded: 0, groupsMerged: 1 },
+        items: { added: [uuid(1)], overwritten: [uuid(2)] },
+        report: [
+            { code: "repairColor", id: uuid(1), kind: "todo", original: "tomato" },
+            { code: "danglingLink", id: uuid(1) }, { code: "selfLink", id: uuid(2) },
+            { code: "parentCycle", id: uuid(2) }, { code: "groupMerged", id: uuid(11), into: uuid(10) },
+            { code: "oneSidedLink", id: uuid(1) }
+        ]
+    };
+    const sections = buildReportSections(outcome, lookup);
+    assert.deepEqual(sections.map((s) => s.key), ["added", "overwritten", "repaired", "linksDropped", "detached", "merged"]);
+    const by = Object.fromEntries(sections.map((s) => [s.key, s.lines]));
+    assert.deepEqual(by.added, ["Write report"]);
+    assert.deepEqual(by.overwritten, ["Pay <b>rent</b>"]);
+    assert.equal(by.repaired.length, 2, "a color repair and a link made two-sided");
+    assert.equal(by.linksDropped.length, 2);
+    assert.equal(by.detached.length, 1);
+    assert.equal(by.merged.length, 1);
+    assert.deepEqual(buildReportSections({ counts: outcome.counts, report: [] }, lookup), [], "an outcome without items or entries has no sections");
+    assert.equal(sectionOfEntry({ code: "somethingNew" }), "repaired");
+});
+
+test("AC-51 / 7.1: the text of the report has the counts, every section with its count, and nothing is cut", () => {
+    const report = Array.from({ length: 400 }, () => ({ code: "danglingLink", id: uuid(1) }));
+    const text = reportAsText({ counts: { added: 0, overwritten: 0, removed: 0, groupsAdded: 0, groupsMerged: 0 }, items: { added: [], overwritten: [] }, report }, lookup);
+    assert.ok(text.startsWith("Import finished\n0 new, 0 overwritten, 0 removed\n"));
+    assert.ok(text.includes("Links dropped (400)"));
+    assert.equal(text.split("\n").filter((l) => l.startsWith("- ")).length, 400);
+    const clean = reportAsText({ counts: { added: 2, overwritten: 0, removed: 0, groupsAdded: 0, groupsMerged: 0 }, items: { added: [uuid(1)], overwritten: [] }, report: [] }, lookup);
+    assert.ok(clean.includes("Nothing needed to be repaired.") && clean.includes("Added (1)\n- Write report"));
+});
+
 if (!isBrowser) {
     test.skip("the result dialog", "needs a DOM; runs on the test pages in Edge");
 } else {
@@ -107,14 +141,16 @@ if (!isBrowser) {
             assert.equal(d.getAttribute("aria-modal"), "true");
             assert.equal(d.querySelector("h2").textContent, "Import finished");
             assert.equal(d.querySelector(".import-preview").textContent, "1 new, 0 overwritten, 1 removed");
-            const notes = [...d.querySelectorAll(".import-notes li")].map((li) => li.textContent);
-            assert.deepEqual(new Set(notes), new Set([
+            const listOf = (key) => [...d.querySelectorAll(`details[data-section="${key}"] li`)].map((li) => li.textContent);
+            assert.deepEqual(listOf("added"), ["Fixed title"]);
+            assert.deepEqual(new Set(listOf("repaired")), new Set([
                 "A link of “Fixed title” was corrected: “example.org” became “https://example.org”.",
-                "The color of “Fixed title” was not valid (“tomato”) and was reset to the default.",
-                "A link from “Fixed title” to an item that does not exist was dropped."
-            ]), notes.join(" | "));
-            assert.equal(notes.length, 3);
-            assert.ok(d.querySelector("h3").textContent === "3 repairs and notes");
+                "The color of “Fixed title” was not valid (“tomato”) and was reset to the default."
+            ]));
+            assert.deepEqual(listOf("linksDropped"), ["A link from “Fixed title” to an item that does not exist was dropped."]);
+            assert.equal(d.querySelector('details[data-section="added"]').open, false, "the long list of titles starts collapsed");
+            assert.equal(d.querySelector('details[data-section="repaired"]').open, true);
+            assert.equal(d.querySelector('details[data-section="repaired"] summary').textContent, "Repaired (2)");
             assert.equal(d.querySelector(".import-notes").getAttribute("tabindex"), "0", "the list can be scrolled with the keyboard");
             assert.ok(d.querySelector(".import-result-restore"), "the Restore button of 3.9");
 
@@ -124,6 +160,29 @@ if (!isBrowser) {
             await closed;
             assert.equal(document.querySelector("dialog[open]"), null, "the dialog closes after a restore");
         } finally { opener.remove(); document.querySelectorAll("dialog").forEach((x) => x.remove()); }
+    });
+
+    test("AC-51 / 7.1: [Copy report] and [Save as text file] hand over the whole text and announce it", async () => {
+        const { openImportResultDialog } = await import("../../app/components/import-result-dialog.js");
+        const outcome = { ok: true, counts: { added: 1, overwritten: 0, removed: 0, groupsAdded: 0, groupsMerged: 0 }, items: { added: [uuid(1)], overwritten: [] }, report: [{ code: "danglingLink", id: uuid(1) }] };
+        const titles = new Map([[uuid(1), { title: "Write report" }]]);
+        const copied = [], saved = [], said = [];
+        const closed = openImportResultDialog({
+            outcome, todos: titles, groups: new Map(), notifier: { announce: (text) => said.push(text) },
+            clipboard: { writeText: async (text) => { copied.push(text); } }, download: (name, text, mime) => saved.push({ name, text, mime }), now: () => new Date("2026-11-25T10:00:00Z")
+        });
+        await sleep(30);
+        const d = document.querySelector("dialog[open]");
+        d.querySelector(".import-report-copy").click();
+        await sleep(20);
+        d.querySelector(".import-report-save").click();
+        assert.equal(copied.length, 1);
+        assert.ok(copied[0].includes("Links dropped (1)\n- A link from “Write report” to an item that does not exist was dropped."));
+        assert.equal(saved[0].name, "mytodo-import-report-2026-11-25.txt");
+        assert.equal(saved[0].text, copied[0]);
+        assert.deepEqual(said, ["Import report copied", "Import report saved as mytodo-import-report-2026-11-25.txt"]);
+        [...d.querySelectorAll("button")].find((b) => b.textContent === "Close").click();
+        await closed;
     });
 
     test("a clean import says that nothing needed repair; Close ends the dialog; without a restore flow there is no Restore button", async () => {

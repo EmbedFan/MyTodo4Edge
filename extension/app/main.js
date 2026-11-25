@@ -103,6 +103,7 @@ function mountItems() {
     const activeView = createActiveView({ storage, settings });
     const viewLayout = createViewLayout({ settings, activeView, events: eventBus });
     const toolbar = createViewToolbar({ host: workspace, viewLayout, events: eventBus, settings, announce: notifier.announce });
+    const find = createFindState({ settings, events: eventBus });          // before the drop actions below, which read it
     // Drag and drop (Epic 6): the base, and the actions that connect it to the rules and the managers.
     const rel = new RelationshipManager(storage, todos);
     const dnd = createDragDrop({ announce: notifier.announce });
@@ -121,7 +122,6 @@ function mountItems() {
     const onDelete = (id, opener) => deleteFlow.run(id, { opener });
     let itemMenu = null;
     const onActionMenu = (id, at, opener) => itemMenu.open(id, at, opener);
-    const find = createFindState({ settings, events: eventBus });
     const searchManager = new SearchManager(storage, { events: eventBus });
     const pipeline = createFindPipeline({ storage, search: searchManager, find, activeView });
     // The item picker for the editor sections and the delete-parent dialog (it uses the same search as the find bar).
@@ -161,7 +161,7 @@ function mountItems() {
     const importExport = new ImportExportManager(storage);
     const exportFlow = createExportFlow({ manager: importExport, editor, notifier });
     const restoreFlow = createRestoreFlow({ manager: importExport, editor, notifier });
-    const importFlow = createImportFlow({ manager: importExport, editor, notifier, events: eventBus, showResult: ({ outcome, opener }) => openImportResultDialog({ outcome, todos, groups, restoreFlow, opener }) });
+    const importFlow = createImportFlow({ manager: importExport, editor, notifier, events: eventBus, showResult: ({ outcome, opener }) => openImportResultDialog({ outcome, todos, groups, restoreFlow, notifier, opener }) });
     watchRestore({ storage, events: eventBus, notifier });
     createExportReminder({ host: document.getElementById("status-export"), manager: importExport, settings, events: eventBus, exportFlow });
     const dataSection = createDataSection({ flows: { exportFlow, importFlow, restoreFlow }, manager: importExport, events: eventBus });

@@ -176,9 +176,22 @@ export function createTodoTable({ host, todos, storage, events, source, viewLayo
     }
 
     // Selects an item and tells the editor. detail.focusTitle asks the editor to select the title text.
+    // Only the selection marks change (no full re-render of the rows, plan 21); a row that is not in the DOM needs a render.
+    function markSelected() {
+        const rows = [...body.querySelectorAll(".item-row")];
+        if (!rows.some((r) => r.dataset.id === selectedId)) return false;
+        for (const row of rows) {
+            const on = row.dataset.id === selectedId;
+            row.classList.toggle("is-selected", on);
+            row.setAttribute("aria-selected", String(on));
+            row.tabIndex = on ? 0 : -1;
+        }
+        return true;
+    }
+
     function select(id, { focusTitle = false } = {}) {
         selectedId = id;
-        render();
+        if (!markSelected()) render();
         events.emit(EVENTS.TODO_SELECTED, { id, focusTitle });
     }
 

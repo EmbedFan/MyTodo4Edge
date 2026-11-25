@@ -124,12 +124,12 @@ Proposed `manifest.json` baseline (resolved from review cycle 1, item 29; minimu
 
 | Check | Result | Workaround | Date |
 |---|---|---|---|
-| Minimum Edge version 110 | pass: Manifest V3, `navigator.locks`, `Intl.PluralRules`, `crypto.randomUUID`, `:focus-visible` and `prefers-color-scheme` all work in Edge 158 (`tools/compat-check.mjs`); all of them are documented as available since Chromium 99 or earlier, so 110 is safe. Not run on a real Edge 110. | — | 2026-11-24 |
-| Tab lookup without the `tabs` permission | pass: `chrome.tabs.query({url})` finds the app tab and returns its `url`, and `tabs.update` plus `windows.update` focus it, with only `storage` and `unlimitedStorage` granted | the `tabs` permission is not needed | 2026-11-24 |
-| `file:` links from an extension page | blocked by default: a click on `<a href="file:///…" target="_blank">` opens no tab ("Allow access to file URLs" is off) | keep Open with the explanation of "Allow access to file URLs", plus Copy path | 2026-11-24 |
-| `navigator.locks` in an extension page | pass: present, two requests for one name run one after the other | the `meta.lock` fallback is still built for safety | 2026-11-24 |
-| Export through an anchor download | pass: Blob + `<a download>` wrote the file without the `downloads` permission | — | 2026-11-24 |
-| `storage.onChanged` in the writing tab | fires in the writing tab too (area `local`) | revision and writer-id guard (14.4) is required | 2026-11-24 |
+| Minimum Edge version 110 | pass: Manifest V3, `navigator.locks`, `Intl.PluralRules`, `crypto.randomUUID`, `:focus-visible` and `prefers-color-scheme` all work in Edge 158 (`tools/compat-check.mjs`); all of them are documented as available since Chromium 99 or earlier, so 110 is safe. Not run on a real Edge 110 (only Edge 158 is installed on the test machine; the check on Edge 110 stays an open item for the owner). | — | 2026-11-24; re-run 2026-11-25 on Edge 158: same result |
+| Tab lookup without the `tabs` permission | pass: `chrome.tabs.query({url})` finds the app tab and returns its `url`, and `tabs.update` plus `windows.update` focus it, with only `storage` and `unlimitedStorage` granted | the `tabs` permission is not needed | 2026-11-24; re-run 2026-11-25 on Edge 158: same result |
+| `file:` links from an extension page | blocked by default: a click on `<a href="file:///…" target="_blank">` opens no tab ("Allow access to file URLs" is off) | keep Open with the explanation of "Allow access to file URLs", plus Copy path | 2026-11-24; re-run 2026-11-25 on Edge 158: same result |
+| `navigator.locks` in an extension page | pass: present, two requests for one name run one after the other | the `meta.lock` fallback is still built for safety | 2026-11-24; re-run 2026-11-25 on Edge 158: same result |
+| Export through an anchor download | pass: Blob + `<a download>` wrote the file without the `downloads` permission | — | 2026-11-24; re-run 2026-11-25 on Edge 158: same result |
+| `storage.onChanged` in the writing tab | fires in the writing tab too (area `local`) | revision and writer-id guard (14.4) is required | 2026-11-24; re-run 2026-11-25 on Edge 158: same result |
 
 ---
 

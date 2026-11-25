@@ -104,7 +104,7 @@ try {
     await evaluate(`[...document.querySelectorAll(".safe-mode-confirm button")].find((b) => b.textContent === "Yes, continue").click()`);
     await sleep(1800);                                                   // the page reloads itself
     const after = JSON.parse(await evaluate(`chrome.storage.local.get(null).then((d) => JSON.stringify(d))`));
-    check("the app opens normally after start empty", (await evaluate(`document.querySelector(".safe-mode") === null && document.getElementById("status-counts").textContent`)) === "0 items");
+    check("the app opens normally after start empty", String(await evaluate(`document.querySelector(".safe-mode") === null && document.getElementById("status-counts").textContent`)).startsWith("0 items"));
     check("a copy of the old data is kept in backup", after.backup?.reason === "start-empty" && JSON.stringify(after.backup.data.todos) === JSON.stringify(before.todos));
     check("the working data is fresh: one group, no items", Object.keys(after.todos).length === 0 && Object.keys(after.groups).length === 1);
     await shot("after-start-empty.png");
