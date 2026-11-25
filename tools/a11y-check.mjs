@@ -75,7 +75,7 @@ const audit = `(() => {
     return JSON.stringify(findings);
 })()`;
 
-const describeFocus = `(() => { const a = document.activeElement; if (!a || a === document.body) return null; const r = a.getBoundingClientRect(); const s = getComputedStyle(a); return JSON.stringify({ tag: a.tagName.toLowerCase(), cls: String(a.className).split(" ")[0], label: (a.getAttribute("aria-label") || a.textContent || a.id || "").trim().slice(0, 30), inDialog: !!a.closest("dialog[open]"), visible: r.width > 0 && r.height > 0, outline: s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0, shadow: s.boxShadow !== "none" }); })()`;
+const describeFocus = `(() => { const a = document.activeElement; if (!a || a === document.body) return null; const r = a.getBoundingClientRect(); const s = getComputedStyle(a); return JSON.stringify({ tag: a.tagName.toLowerCase(), cls: String(a.className).split(" ")[0], label: (a.getAttribute("aria-label") || a.textContent || a.id || "").trim().slice(0, 80), inDialog: !!a.closest("dialog[open]"), visible: r.width > 0 && r.height > 0, outline: s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0, shadow: s.boxShadow !== "none" }); })()`;
 
 const proc = spawn(edge, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
     `--load-extension=${extDir}`, "--disable-features=DisableLoadExtensionCommandLineSwitch", "--no-first-run", "--window-size=1400,900", "about:blank"], { stdio: "ignore" });
@@ -84,18 +84,23 @@ try {
     await waitFor(() => json("/json/version"));
     const sw = await waitFor(async () => (await json("/json")).find((t) => t.type === "service_worker" && t.url.endsWith("/background/service-worker.js")));
     if (!sw) throw new Error("the extension did not load");
-    const url = `chrome-extension://${new URL(sw.url).host}/app/index.html`;
+    // A11Y_PAGE=app/help.html audits the help page instead of the application (no fixture, no dialog test)
+    const pagePath = process.env.A11Y_PAGE ?? "app/index.html";
+    const isApp = pagePath === "app/index.html";
+    const url = `chrome-extension://${new URL(sw.url).host}/${pagePath}`;
     await fetch(`http://127.0.0.1:${port}/json/new?${url}`, { method: "PUT" });
     const page = await waitFor(async () => (await json("/json")).find((t) => t.type === "page" && t.url === url));
     const c = await connect(page.webSocketDebuggerUrl);
     await c.send("Page.enable"); await c.send("Runtime.enable");
-    await evaluate(c, `(async () => {
+    if (isApp) await evaluate(c, `(async () => {
         const { generateFixture, fixtureToStored } = await import("../tests/fixtures/generate-fixture.js");
         const area = chrome.storage.local;
         for (let i = 0; i < 100; i++) { const s = await area.get("schemaVersion"); if (s.schemaVersion) break; await new Promise((r) => setTimeout(r, 50)); }
         await area.clear(); await area.set(fixtureToStored(generateFixture({ seed: 1, items: 1000 }))); return true; })()`);
-    await c.send("Page.navigate", { url });
-    await waitFor(async () => evaluate(c, `document.querySelectorAll(".item-row").length > 0 && document.getElementById("new-todo")?.disabled === false`));
+    if (isApp) await c.send("Page.navigate", { url });
+    await waitFor(async () => evaluate(c, isApp
+        ? `document.querySelectorAll(".item-row").length > 0 && document.getElementById("new-todo")?.disabled === false`
+        : `document.querySelectorAll("#help-examples article").length > 0`));
     await sleep(500);
     const result = { measuredAt: new Date().toISOString(), themes: {}, keyboard: {} };
     let total = 0;
@@ -122,7 +127,9 @@ try {
         await press(c, "Tab");
         const f = JSON.parse((await evaluate(c, describeFocus)) ?? "null");
         const sig = f ? `${f.tag}.${f.cls}.${f.label}` : "none";
-        if (sig === last) stuck++; else stuck = 0;
+        // "none" = the focus left the page (the end of the Tab cycle): that is the end of the run, not a trap
+        if (sig === "none" && last === "none") break;
+        if (sig === last && sig !== "none") stuck++; else stuck = 0;
         last = sig; stops.push({ ...f, sig });
         if (stuck >= 3) break;
     }
@@ -132,27 +139,39 @@ try {
     result.keyboard.focusWithoutVisibleIndicator = noIndicator.map((s) => s.sig); result.keyboard.focusOnInvisible = invisible.map((s) => s.sig);
     console.log(`keyboard: ${stops.length} Tab stops; stuck=${stuck >= 3}; stops without a focus outline/shadow: ${noIndicator.length}; focus on invisible elements: ${invisible.length}`);
     for (const s of noIndicator.slice(0, 6)) console.log(`   no indicator: ${s.sig}`);
+    if (stuck >= 3) console.log(`   stuck on: ${stops.slice(-4).map((s) => s.sig).join(" | ")}`);
     for (const s of invisible.slice(0, 6)) console.log(`   invisible: ${s.sig}`);
     total += (stuck >= 3 ? 1 : 0) + invisible.length;
 
     // a modal dialog: Settings. Tab must stay inside; Escape must give the focus back to the button.
-    await evaluate(c, `document.getElementById("settings").focus()`);
-    await evaluate(c, `document.getElementById("settings").click()`); await sleep(500);
-    const open = await evaluate(c, `!!document.querySelector("dialog[open]")`);
-    let leaks = 0;
-    if (open) {
-        for (let i = 0; i < 40; i++) { await press(c, "Tab"); const f = JSON.parse((await evaluate(c, describeFocus)) ?? "null"); if (f && !f.inDialog) leaks++; }
-        for (let i = 0; i < 6; i++) { await press(c, "Tab", { shift: true }); const f = JSON.parse((await evaluate(c, describeFocus)) ?? "null"); if (f && !f.inDialog) leaks++; }
-        await press(c, "Escape"); await sleep(400);
+    if (isApp) {
+        await evaluate(c, `document.getElementById("settings").focus()`);
+        await evaluate(c, `document.getElementById("settings").click()`); await sleep(500);
+        const open = await evaluate(c, `!!document.querySelector("dialog[open]")`);
+        let leaks = 0;
+        if (open) {
+            for (let i = 0; i < 40; i++) { await press(c, "Tab"); const f = JSON.parse((await evaluate(c, describeFocus)) ?? "null"); if (f && !f.inDialog) leaks++; }
+            for (let i = 0; i < 6; i++) { await press(c, "Tab", { shift: true }); const f = JSON.parse((await evaluate(c, describeFocus)) ?? "null"); if (f && !f.inDialog) leaks++; }
+            await press(c, "Escape"); await sleep(400);
+        }
+        const closed = await evaluate(c, `!document.querySelector("dialog[open]")`);
+        const back = await evaluate(c, `document.activeElement?.id`);
+        result.keyboard.dialog = { opened: open, focusLeaks: leaks, closedByEscape: closed, focusReturnedTo: back };
+        console.log(`dialog (Settings): opened=${open}; focus leaks outside=${leaks}; closed by Escape=${closed}; focus back on "${back}"`);
+        total += (open ? 0 : 1) + leaks + (closed ? 0 : 1) + (back === "settings" ? 0 : 1);
+    } else {
+        // the help page: the headings must not skip a level, and the example buttons must work with the keyboard
+        const levels = JSON.parse(await evaluate(c, `JSON.stringify([...document.querySelectorAll("h1,h2,h3,h4")].map((h) => Number(h.tagName[1])))`));
+        const skips = levels.filter((level, i) => i > 0 && level > levels[i - 1] + 1).length;
+        const landmarks = await evaluate(c, `JSON.stringify({ main: document.querySelectorAll("main").length, nav: document.querySelectorAll("nav").length, h1: document.querySelectorAll("h1").length, lang: document.documentElement.lang })`);
+        result.help = { headings: levels.length, skippedLevels: skips, landmarks: JSON.parse(landmarks) };
+        console.log(`help page: ${levels.length} headings, skipped levels: ${skips}; landmarks ${landmarks}`);
+        const lm = JSON.parse(landmarks);
+        total += skips + (lm.main === 1 && lm.nav === 1 && lm.h1 === 1 && lm.lang === "en" ? 0 : 1);
     }
-    const closed = await evaluate(c, `!document.querySelector("dialog[open]")`);
-    const back = await evaluate(c, `document.activeElement?.id`);
-    result.keyboard.dialog = { opened: open, focusLeaks: leaks, closedByEscape: closed, focusReturnedTo: back };
-    console.log(`dialog (Settings): opened=${open}; focus leaks outside=${leaks}; closed by Escape=${closed}; focus back on "${back}"`);
-    total += (open ? 0 : 1) + leaks + (closed ? 0 : 1) + (back === "settings" ? 0 : 1);
 
     result.findings = total;
-    writeFileSync(join(import.meta.dirname, "a11y-check-result.json"), JSON.stringify(result, null, 2));
+    writeFileSync(join(import.meta.dirname, isApp ? "a11y-check-result.json" : "a11y-check-help-result.json"), JSON.stringify(result, null, 2));
     console.log(total === 0 ? "RESULT: no findings" : `RESULT: ${total} finding(s)`);
     exit = total === 0 ? 0 : 1;
     c.close();

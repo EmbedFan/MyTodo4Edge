@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-11-25T16:51:18.428Z",
+  "checkedAt": "2026-11-25T18:34:48.890Z",
   "gaps": {
     "missingInTable": [],
     "noTag": [],
@@ -1304,6 +1304,53 @@
       ],
       "checklistSections": [
         "5.5 Related-items panel"
+      ]
+    },
+    {
+      "id": "AC-95",
+      "name": "User guide",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "help.test.js"
+      ],
+      "checklistSections": []
+    },
+    {
+      "id": "AC-96",
+      "name": "Help page",
+      "tags": [
+        "todo-tests",
+        "manual"
+      ],
+      "suites": [
+        "help.test.js"
+      ],
+      "checklistSections": [
+        "0.1 Help, user guide and example lists (FEAT-0001)"
+      ]
+    },
+    {
+      "id": "AC-97",
+      "name": "Example lists",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "help.test.js"
+      ],
+      "checklistSections": []
+    },
+    {
+      "id": "AC-98",
+      "name": "Guide is true",
+      "tags": [
+        "manual"
+      ],
+      "suites": [],
+      "checklistSections": [
+        "0.1 Help, user guide and example lists (FEAT-0001)"
       ]
     }
   ]

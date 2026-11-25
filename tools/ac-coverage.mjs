@@ -30,7 +30,8 @@ const headerPattern = (id) => new RegExp(`^\\*\\*[^\\n]*${id}(?!\\d)`, "m");
 
 const gaps = { missingInTable: [], noTag: [], noTest: [], noChecklist: [], noResultsTable: [] };
 const rows = [];
-for (let n = 1; n <= 94; n++) {
+const last = Math.max(94, ...criteria.map((c) => Number(c.id.slice(3))));
+for (let n = 1; n <= last; n++) {
     const id = `AC-${String(n).padStart(2, "0")}`;
     const ac = criteria.find((c) => c.id === id);
     if (!ac) { gaps.missingInTable.push(id); continue; }
@@ -46,7 +47,7 @@ for (let n = 1; n <= 94; n++) {
 }
 
 const manualCount = rows.filter((r) => r.tags.some((t) => t.startsWith("manual"))).length;
-console.log(`${criteria.length} criteria in section 23; ${rows.length} checked (AC-01..AC-94); ${manualCount} with a manual part; ${sections.length} checklist sections.`);
+console.log(`${criteria.length} criteria in section 23; ${rows.length} checked (AC-01..AC-${String(last).padStart(2, "0")}); ${manualCount} with a manual part; ${sections.length} checklist sections.`);
 for (const [key, list] of Object.entries(gaps)) console.log(`${key.padEnd(16)} ${list.length === 0 ? "none" : list.join(", ")}`);
 writeFileSync(join(import.meta.dirname, "ac-coverage-result.json"), JSON.stringify({ checkedAt: new Date().toISOString(), gaps, rows }, null, 2));
 process.exit(Object.values(gaps).every((l) => l.length === 0) ? 0 : 1);

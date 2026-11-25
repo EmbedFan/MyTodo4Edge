@@ -769,6 +769,29 @@ Result of 2026-11-25: build OK — 120 files, 234,075 bytes zipped, sha256 `c1e9
 |---|---|---|
 | 2026-11-25 | Build, read-back, independent unzip, refusal of bad input and Edge load pass; step 4 by hand pending | Claude |
 
+## 0.1 Help, user guide and example lists (FEAT-0001)
+
+**AC-96** — The help page opens in a new tab of the extension from the Help button in the header, from F1 and from Settings → About; F1 is in the shortcuts cheat sheet.
+**AC-98** — Every statement of the guide is true for the shipped version: someone follows the guide once, step by step, and each step works as written.
+(AC-95 and AC-97 are automated: suite `Help`.)
+1. Automated: suite `Help` (Node and the Edge test pages): the example lists are valid data and pass the import check without repairs, adding is one undo step that only adds, the launcher (F1 with and without modifier keys, the button), the Markdown / HTML guide / help page have the same headings and anchors and are exactly what `node tools/build-docs.mjs` makes (`--check` to verify), nothing from the internet and no inline script; `node tools/help-check.mjs` (real Edge: button and F1 open the help page, Add writes the example, the application tab shows it, one Undo removes it, adding twice gives "(2)"); `A11Y_PAGE=app/help.html node tools/a11y-check.mjs` (contrast in both themes, names, ids, headings, landmarks, Tab order).
+2. By hand, AC-96: press the **?** button in the header; press F1 in the application (also while the cursor is in the title field); open Settings → About → "Open the help and the user guide"; look for F1 in the shortcuts list.
+3. By hand, AC-98: open `docs/USERGUIDE.md` (or the help page) and do what it says, from "Open the application" to "When something goes wrong", on a profile with the 1,000-item fixture and on a new profile. At every step compare the button names and the messages with the text.
+4. By hand, examples: on the help page add each of the five example lists; look at each in the application (sidebar group named "Example – …", items, subitems, links, colors, states); add one twice; press Undo; delete an example group.
+
+Expected: the help page opens in a new tab each time and does not change the application tab; it has a contents list with working links, readable text in light and dark and with the Theme setting of the application, and works with the keyboard and a screen reader (headings, landmarks, the contents as navigation, the example buttons named "Add this example to my TODOs: <name>", the result announced); Add only adds (your items, groups and settings stay exactly as they were) and says "Added “Example – …” with N items. Open My TODO List to see it; Undo there takes it back."; the application shows the new group at once, also in a second tab; one Undo removes the whole example; the same example twice gives a second group named "… (2)"; before the application has ever been started the help page says "Open My TODO List once first, so that your data exists, and then add the example." and writes nothing; every step of the guide works as written (no wrong button name, no missing step).
+
+Result of 2026-11-26 (Edge 158, headless): the Node and Edge suites pass; `help-check.mjs` passes all 11 checks; the help page audit finds nothing (771 texts, 49 headings, no skipped level). Every message of the application that the guide quotes exists word for word in `messages.json` (checked by script). The by-hand walkthrough of the guide (AC-98) has not been done.
+
+- [ ] AC-98: the whole guide was followed by hand on a new profile and on the fixture; wrong or missing steps were fixed in `docs/USERGUIDE.md` and `node tools/build-docs.mjs` was run again.
+- [ ] A screen reader reads the help page (headings, contents, tables of shortcuts, example buttons, the "Added …" result).
+- [ ] The five examples were looked at in the application and are useful to a new user.
+- [ ] After any change of the application's texts or behavior: `node tools/build-docs.mjs --check` and the guide are still right.
+
+| Last run | Result | Tester |
+|---|---|---|
+| 2026-11-26 | Automated parts pass; the by-hand walkthrough is pending | Claude |
+
 ## 3.11 Export reminder
 
 **AC-68** — The last-exported date turns amber after 30 days or 50 changes; clicking it exports; the reminder can be switched off.

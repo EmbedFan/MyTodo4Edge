@@ -2,6 +2,7 @@
 // where `action` is a message key. Later features (table and tile views, action menu, navigation) add their rows here.
 export const SHORTCUT_GROUPS = Object.freeze([
     { title: "shortcutsGroupGeneral", rows: [
+        { keys: ["F1"], action: "shortcutHelp" },
         { keys: ["Ctrl", "S"], action: "shortcutSave" },
         { keys: ["Ctrl", "Z"], action: "shortcutUndo" },
         { keys: ["Esc"], action: "shortcutEscape" },

@@ -333,7 +333,7 @@ The TODO editor and its right-hand navigation panel appear when an item is selec
 - Empty states and minimum size are specified in Phase 4 (cycle 3, item 19). Content: no items → a friendly message with a "+ New TODO" button; no search results → "No results for '<text>'. [Clear search]"; no selection → "Select an item to edit it"; nothing matches the filters → "Nothing matches the filters. [Clear filters]". The minimum width is 900 px; below it the related-items panel collapses first, then the sidebar becomes the narrow strip.
 - The header has a gear button that opens the Settings dialog (see 18) and an Undo button (see 14.4).
 - **Keyboard navigation (cycle 4, item 6):** one tab stop per area, in this order: header (search, New TODO, Undo, Settings), sidebar, workspace, editor, related-items panel. Inside a list, tree or sidebar there is one roving focus point: Up/Down move, Home/End jump, Right expands and Left collapses a tree node (Left on a collapsed child moves to its parent), Enter opens the editor, Space opens the preview, Shift+F10 or the Menu key opens the action menu, Delete asks to delete, F2 renames a group, Escape closes a dialog or the preview and returns focus to the item that opened it. Tiles use the arrow keys in two dimensions. In the item picker, Down opens the list and Esc closes it and returns focus to the field. A small "Keyboard shortcuts" cheat sheet is available in the Settings dialog.
-- **Shortcut rules (cycle 5, item 8):** Ctrl+Z (undo) acts only when focus is outside a text field and no dialog is open. Redo (Ctrl+Y, Ctrl+Shift+Z) is not in 1.0, so undone steps are discarded when a new action is made. Ctrl+S saves the open item, also inside the editor, and prevents the browser's "Save page" dialog. F2 works only on a focused group and Delete only on a focused item, both always with a confirmation. Alt+Left / Alt+Right go Back / Forward through the visited items.
+- **Shortcut rules (cycle 5, item 8):** Ctrl+Z (undo) acts only when focus is outside a text field and no dialog is open. Redo (Ctrl+Y, Ctrl+Shift+Z) is not in 1.0, so undone steps are discarded when a new action is made. Ctrl+S saves the open item, also inside the editor, and prevents the browser's "Save page" dialog. F2 works only on a focused group and Delete only on a focused item, both always with a confirmation. Alt+Left / Alt+Right go Back / Forward through the visited items. F1 opens the Help page in a new tab of the extension (also while typing in a text field); F1 together with Ctrl, Alt or Shift is left to the browser.
 - **Browser tab title (cycle 13, item 4):** `document.title` shows "<item title> — My TODO List" while an item is open and "<group> — My TODO List" otherwise, with the prefix "● " while the editor has unsaved changes.
 - **ARIA patterns (cycle 10, item 3):** table with tree → `treegrid` (rows with `aria-level` and `aria-expanded`); tiles → `listbox` with `option` items and `aria-activedescendant`; sidebar → `navigation` containing a `tree`; editor → `form` region with a label; preview → non-modal `dialog`; settings, import and confirmation dialogs → modal `dialog` with `aria-modal`; action menu → `menu` with `menuitem`; item picker → `combobox` with a `listbox` popup (`aria-expanded`, `aria-activedescendant`; disabled options have `aria-disabled` and the reason in the option text); toasts and the save indicator → `status`; failed writes and conflicts → `alert`. Each component's test page checks its roles with a small helper.
 - **Screen reader support (cycle 5, item 7):** `aria-live="polite"` regions announce the save status, toasts, search-result counts and drag results; `role="alert"` (assertive) announces failed writes and conflicts. After a delete, focus moves to the next item (or the previous one, or the list if it is empty); after an undo, focus goes to the restored item; after a dialog or preview closes, focus returns to the opener; after a search, focus stays in the search box and the result count is announced.
@@ -826,6 +826,8 @@ extension/
 ├── app/
 │   ├── index.html
 │   ├── privacy.html
+│   ├── help.html          (generated from docs/USERGUIDE.md by tools/build-docs.mjs)
+│   ├── help.js
 │   ├── main.js
 │   ├── core/
 │   │   ├── app-controller.js
@@ -849,7 +851,8 @@ extension/
 │   │   ├── settings-manager.js
 │   │   ├── import-export-manager.js
 │   │   ├── undo-manager.js
-│   │   └── recovery-manager.js
+│   │   ├── recovery-manager.js
+│   │   └── example-manager.js
 │   ├── components/
 │   │   ├── sidebar.js
 │   │   ├── todo-list.js
@@ -972,6 +975,8 @@ This keeps UI components loosely coupled.
 Panel widths can be adjusted by dragging separators.
 
 **Settings dialog (resolved from review cycle 3, item 14):** a gear button in the header opens a Settings dialog with the sections General (default group, default priority and color, state of new items), Editor (autosave interval), Undo (levels), Views (virtual view names and colors, each with Reset), Appearance (tile size, theme: System / Light / Dark, default System), Data (export, import, last export date, the export reminder switch, restore data from before the last import, delete recovered texts), and About (cycle 14, item 3: the version, a link to the privacy statement page inside the extension, the number of TODOs and groups, the approximate size of the stored data, and a "Copy diagnostics" button that copies the version, the Edge version, the counts, the compatibility results from 2.2 and the last errors as plain text without titles, comments or URLs). The Data section states clearly that removing the extension deletes the data, with the Export button next to that sentence. The same section lists what the extension does with the data: no host permissions, no remote code, no data collection. Valid ranges: autosave interval 5 s – 60 min, undo levels 1 – 200. Invalid input is refused inline with a message and a Reset-to-default link. Changes apply immediately, and Escape closes the dialog. Settings changes apply live in every open tab (layout state in `uiState` does not, see 14.4); an open Settings dialog updates its fields without disturbing the field being typed in. A "Reset all settings" button (with confirmation) does not touch data. Settings are not undoable. Tile size is also available as a slider shown only in tile view. Layout entries of deleted groups and items are not removed in the deletion itself: `uiState` is pruned when it is loaded and after every live-sync reload (entries for groups and item ids that no longer exist are dropped in memory and saved with the next debounced write).
+
+**Help and user guide (FEAT-0001):** `docs/USERGUIDE.md` is the user guide; `tools/build-docs.mjs` (no third-party code) turns it into `docs/USERGUIDE.html` (one self-contained page) and into the help page `app/help.html` of the extension, which share one content block so they cannot drift apart (`node tools/build-docs.mjs --check` and the Help suite verify it). The help page is opened in a new tab of the extension from a Help button (?) in the header, from F1 and from a link in Settings → About; it follows the theme of the application and has a table of contents. It contains example TODO lists (`core/help-examples.js`: Getting started, Website project, Weekly plan, Reading and shopping lists, Release checklist). Each example adds its own groups, named "Example – …", with new ids next to the user data through `ExampleManager`: one transaction, one undo step, nothing existing is changed, a taken group name gets " (2)". The examples must pass the import check without repairs and the integrity check. The help page is part of the release package; the Markdown and the standalone HTML stay outside `extension/`. Acceptance criteria: AC-95 to AC-98.
 
 ---
 
@@ -1263,6 +1268,10 @@ Each criterion ends with the test that checks it: `[todo-tests]`, `[relationship
 | AC-92 | Tree drop | Dropping in the children area of an expanded parent reorders and reparents at once; dropping on an item shows the menu. [manual] |
 | AC-93 | Duplicate dialog | Duplicate copies the item alone; "Duplicate…" offers the options and honors each of them. [todo-tests] |
 | AC-94 | Related-items panel | The panel shows the Subitems, Linked items and Items-in-group sections with counts; each can be collapsed. [manual] |
+| AC-95 | User guide | `docs/USERGUIDE.md`, `docs/USERGUIDE.html` and the help page `app/help.html` have the same headings and content (the two HTML files are generated from the Markdown by `tools/build-docs.mjs`); the HTML files load nothing from the internet and contain no inline script. [todo-tests] |
+| AC-96 | Help page | The help page opens in a new tab of the extension from the Help button in the header, from F1 and from Settings → About; F1 is in the shortcuts cheat sheet. [todo-tests, manual] |
+| AC-97 | Example lists | Every example list is valid data (the import check finds nothing to repair, the integrity check finds no problem), its groups are named "Example – …", and adding it only adds new groups and items (nothing existing is changed), as one undo step that takes everything back; the preview shows the numbers. [todo-tests] |
+| AC-98 | Guide is true | Every statement of the guide is true for the shipped version: someone follows the guide once, step by step, and each step works as written. [manual] |
 
 ---
 

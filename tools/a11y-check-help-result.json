@@ -1,0 +1,42 @@
+{
+  "measuredAt": "2026-11-25T18:33:04.348Z",
+  "themes": {
+    "light": {
+      "contrast": [],
+      "names": [],
+      "ids": [],
+      "refs": [],
+      "counts": {
+        "controls": 49,
+        "textsChecked": 771
+      }
+    },
+    "dark": {
+      "contrast": [],
+      "names": [],
+      "ids": [],
+      "refs": [],
+      "counts": {
+        "controls": 49,
+        "textsChecked": 771
+      }
+    }
+  },
+  "keyboard": {
+    "tabStops": 80,
+    "stuck": false,
+    "focusWithoutVisibleIndicator": [],
+    "focusOnInvisible": []
+  },
+  "help": {
+    "headings": 49,
+    "skippedLevels": 0,
+    "landmarks": {
+      "main": 1,
+      "nav": 1,
+      "h1": 1,
+      "lang": "en"
+    }
+  },
+  "findings": 0
+}

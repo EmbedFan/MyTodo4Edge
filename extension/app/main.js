@@ -59,10 +59,12 @@ import { openDeleteParentDialog } from "./components/delete-parent-dialog.js";
 import { eventBus } from "./core/event-bus.js";
 import { EVENTS } from "./core/constants.js";
 import { downloadTextFile } from "./utils/dom-utils.js";
+import { bindHelp } from "./components/help-launcher.js";
 import { newId } from "./utils/id-utils.js";
 import { t, tPlural, translateDocument } from "./utils/i18n.js";
 
 translateDocument();
+bindHelp({ button: document.getElementById("help") });          // the Help button and F1 work at any time, also before the data is ready
 const panels = initLayout(document.getElementById("app-body"), { onResize: (key, width) => settings.setUiState({ panelWidths: { ...settings.getUiState().panelWidths, [key]: width } }) });
 
 const writerId = newId();
