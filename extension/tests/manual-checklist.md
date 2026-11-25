@@ -251,3 +251,490 @@ Expected: the empty message "No items yet..." and the strip "Create your first T
 | Last run | Result | Tester |
 |---|---|---|
 | | | |
+
+## 2.1 Minimal item list and New TODO
+
+**AC-01** — A new item appears in the default group with state Opened, the title "New TODO", `color = null`, equal `createdAt` and `modifiedAt`, and survives a reload.
+1. Automated: suites `TodoManager` (AC-01) and `Item list`.
+2. By hand: press "+ New TODO", reload the tab (F5).
+
+Expected: the item is still in the list with title "New TODO", state Opened and priority None.
+
+**AC-66** — After "+ New TODO" the item is selected, its title is selected in the editor, and the toast offers [Show in list].
+1. Press "+ New TODO".
+2. Type a new title straight away, without clicking.
+3. Press Tab to the toast and activate "Show in list".
+
+Expected: the editor opens, the whole title "New TODO" is selected and typing replaces it; the toast reads "Created in Inbox" with [Show in list]; the button moves the focus to the item in the list. (The filter-clearing case arrives with the filters of Phase 4; the unit test covers the hook.)
+
+- [ ] The list and the editor can be operated with the keyboard only (Tab to a row, Enter or Space opens it).
+- [ ] A screen reader announces "Created “New TODO” in Inbox".
+- [ ] A title such as `<b>bold</b>` is shown as plain text in the list and the editor.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 2.3 URL list
+
+**AC-08** — Any number of URLs can be added, edited and removed; refused schemes show the message.
+1. Automated: suite `URL list`.
+2. By hand: open an item, add `example.com` with the label "Docs", add the same address again, edit the first label, remove the second one. Try `javascript:alert(1)` and `data:text/html,hi`.
+
+Expected: both entries appear, the edit and remove work, the refused addresses show "This kind of link is not allowed" and add nothing. The list is still there after a reload.
+
+**AC-50** — `file:` links show Open and Copy path; Windows paths are converted; `javascript:` and `data:` are refused.
+1. Add `C:\Windows\notepad.exe` and `\server\share\a.txt`.
+2. Press "Copy path" on each and paste into a text field.
+3. Press "Open" on the `C:` entry.
+
+Expected: the stored address is `file:///C:/Windows/notepad.exe`, Copy path pastes `C:\Windows\notepad.exe` (and `\server\share\a.txt`), and after Open the hint about "Allow access to file URLs" appears; with that extension setting on, Edge opens the target.
+
+- [ ] Open on a web link opens a new tab and the app tab keeps its state.
+- [ ] Every button can be reached and used with the keyboard; the buttons say which link they belong to for a screen reader ("Remove the link Docs").
+- [ ] A label such as `<b>x</b>` is shown as plain text.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 2.4 Color picker and default color
+
+**AC-07 / AC-60** — A picked color is stored as hex and shown with readable text; "Use default color" sets `null`; a new item follows the theme palette.
+1. Automated: suite `Color picker` (palette, storage rules, picker component, colored list row).
+2. By hand: create an item, pick "Soft yellow", then "Blue", then type `#FFD700` in the hex field, then press "Use default color". Switch Windows between light and dark mode.
+
+Expected: the list row takes the color with black or white text (whichever reads better), "Contrast n.n:1 ✓" shows under the picker, a reload keeps the color, "Use default color" returns the row to the plain theme look in both light and dark mode.
+
+**AC-82** — The picker offers the 12 swatches, the Default swatch, a validated hex field and Custom; every swatch has a text name.
+1. Open the picker; Tab into the swatch group and move with the arrow keys.
+2. Press "Custom…" and choose a color in the Edge color dialog.
+3. Type `#12` and leave the field, then `red`.
+
+Expected: Default is first, 12 named swatches follow ("Soft red" … "Purple"), the arrow keys move and select, the chosen swatch shows a check mark, the native dialog opens and its choice is applied, the hex field shows "Enter a color like #FFCC00." for incomplete or wrong input and changes nothing.
+
+- [ ] A screen reader reads each swatch by name and says which one is checked, and reads the contrast line when it changes.
+- [ ] A custom color very close to the page background (for example `#FEFEFE` in light mode) shows the "may blend in" warning; the presets do not.
+- [ ] In Windows high-contrast mode the checked swatch is still recognizable (check mark and outline).
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 2.5 Editor and autosave
+
+**AC-33** — Edits are saved after the debounce interval, on switching items, and on Save. A failed write shows a "not saved" indicator.
+1. Automated: suite `Editor` (autosaver with fake timers; editor in Edge) and `node tools/editor-check.mjs [screenshotDir]` (real Edge, throw-away profile).
+2. By hand: create an item, change the title, wait without touching anything. Then change something and press Ctrl+S; change something and click another item; change something and switch to another tab or window for a moment.
+
+Expected: the indicator reads "Unsaved changes — saves automatically in 4:59" and counts down; after the interval (default 5 minutes; change it in `settings.autosaveDebounceMs` once the settings dialog exists) it reads "All changes saved". Ctrl+S, switching items, hiding the tab and the Save button each save at once; Ctrl+S does not open Edge's "Save page as" dialog. Leaving a field alone does not save. After a failed write ("Could not save" banner) the indicator reads "Not saved" and the text stays in the fields; Retry or Save saves it.
+
+**AC-69** — Export, import, restore, delete group, duplicate and undo save the open editor first.
+1. Type in the title without saving and press Undo (button or Ctrl+Z outside a text field).
+2. Clear the title completely and press Undo.
+
+Expected: step 1 saves the edit first and then undoes exactly that edit, so the title is back to its earlier value; step 2 asks "Your changes cannot be saved" with [Fix the title] [Discard changes]. (Export, import, restore, delete group and duplicate call the same `flushForOperation()` when they are built in Phases 2 and 3.)
+
+- [ ] Fields can be reached and used with the keyboard in a sensible order (title, state, priority, color, comments, links, Save).
+- [ ] A screen reader announces "Unsaved changes", "All changes saved" and "Not saved" from the status bar field, not every second of the countdown.
+- [ ] Comments keep their line breaks and show `<b>x</b>` as plain text.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 2.6 Delete with confirmation
+
+**AC-03** — A confirmation dialog appears. After confirming, the item is removed and its id is scrubbed from every other item's `linkedItemIds`. Undo restores the item and those links.
+1. Automated: suite `Delete` (manager, dialog, toast, focus) and `node tools/editor-check.mjs` (real Edge).
+2. By hand: create three items, open the middle one and press Delete in the editor. Press Cancel, then Delete again and confirm. Press Undo in the toast.
+
+Expected: the dialog "Delete this item?" opens with the focus on Cancel; Cancel changes nothing; after confirming the item disappears, the editor closes, the focus moves to the next item (the previous one if it was last, the list if none are left) and the toast "Deleted “…”" offers Undo for 8 seconds; Undo restores the item and puts the focus on it. (Links between items arrive in Phase 5; their scrubbing and restoring is covered by the Delete suite.)
+
+- [ ] A screen reader announces "Deleted “…”" and, after Undo, "Undone: …".
+- [ ] The dialog can be closed with Escape (same as Cancel) and traps the focus while open.
+- [ ] Deleting an item that has subitems opens the choice dialog of feature 2.7 instead.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 2.7 Delete-parent dialog
+
+**AC-31** — The user must choose detach, reparent or delete descendants. Delete descendants shows a confirmation with the item count and scrubs external links.
+1. Automated: suite `Delete parent` (all three choices, depth limit, links, one-step undo, dialogs).
+2. By hand: subitems cannot be created in the UI before Phase 5 (feature 5.1). Until then run the suite, or re-check this section once Phase 5 exists: create a parent with two subitems (one of them with a subitem), link one of them to an outside item, and delete the parent from the editor.
+
+Expected: the dialog "“…” has subitems" offers Detach (default), Move (only when another item of the same group exists; the grandparent is preselected) and Delete the subitems too. Detach keeps the subitems as top-level items; Move puts them under the chosen item and explains a refused target (for example "The hierarchy can be at most 10 levels deep.") without closing; Delete the subitems too asks "Delete N items?" with the count and the note that links are removed, and Cancel there returns to the choice. After any choice the toast offers one Undo that restores items and links.
+
+- [ ] The dialog is read by a screen reader with its name and description, the three choices as a radio group.
+- [ ] Escape closes the dialog without deleting; the focus returns to the Delete button.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 2.8 Done cascade
+
+**AC-39** — Marking a parent Done marks its descendants Done. Reopening the parent restores the cascaded descendants' earlier states. A cascaded child cannot be reopened while the parent is Done. A subitem added under a Done parent keeps its own state. Each cascade is one undo step.
+**AC-05** — `doneAt` is set on entering Done and cleared on leaving (cascaded items included).
+1. Automated: suite `Done cascade` (rules, markers, undo, editor selector, conflict while editing).
+2. By hand, once subitems can be created (feature 5.1): make a parent with one New and one Opened subitem and a third that is already Done. Set the parent to Done, open a subitem, then go back to the parent and set it to Opened. Press Undo twice.
+
+Expected: after Done all subitems are Done; in a cascaded subitem the State selector is disabled with the tooltip "Closed by its parent — reopen “…” first" and a "Go to “…”" link that selects the parent. Reopening the parent returns the subitems to New and Opened; the one that was Done by itself stays Done. Each Undo undoes exactly one of the two steps.
+
+- [ ] A screen reader reads the reason for the disabled selector (described by the hint under it).
+- [ ] The list shows the new states at once, also after an undo.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 2.9 Duplicate and Duplicate…
+
+**AC-04 / AC-93 / AC-74** — The copy has a new id, state New, no links or subitems unless chosen, the same group, and sits directly after the original; "Duplicate…" offers the options and honors each; a 1,024-character title stays 1,024 characters.
+1. Automated: suite `Duplicate` (rule, manager, flow, dialog) and `node tools/editor-check.mjs` (real Edge).
+2. By hand: open an item with a priority, a color, a comment and a link, type something new in the comments without saving, and press Duplicate. Undo. Then press "Duplicate…", untick "Copy properties" and "Copy links (URLs)", and confirm.
+
+Expected: your unsaved text is saved first; the copy "Copy of …" appears right below the original, is selected with its title highlighted, is New (no completion date) and has the same priority, color, comment and link; the toast "Duplicated as New" offers Undo, which removes only the copy. With the options off the copy has only the title and default values. (Relationship copying and "Duplicate subitems recursively" can be tried by hand once Phase 5 creates links and subitems; the suite covers them now.)
+
+- [ ] The dialog is named by its title, the options can be reached with the keyboard, and "Duplicate subitems recursively" is disabled with a reason for an item without subitems.
+- [ ] A screen reader announces "Duplicated as New".
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 2.10 Conflict handling between tabs
+
+**AC-48** — A change or deletion of the open item in another tab shows the banner or toast described in plan 9.1, and no edit is lost silently.
+1. Automated: suite `Conflicts` (editor with two tabs on one adapter, compare dialog, restore) and `node tools/conflict-check.mjs [screenshotDir]` (two real tabs, real `chrome.storage.onChanged`).
+2. By hand: open the app in two tabs and open the same item in both. In tab B change the title and press Save. In tab A type a different title (do not save), then in tab B save another change; look at tab A. Try each choice on separate rounds: [Keep my version], [Load their version], [Compare] (pick Theirs for the title, Mine for the comments, Apply). Then type in tab A without saving and delete the item in tab B.
+
+Expected: with no unsaved text in tab A the other tab's change just appears; with unsaved text the banner "This item was changed in another tab." appears with the three choices, the Save button is replaced by the same three choices, nothing is saved automatically, and the indicator reads "Changed in another tab — choose how to continue". Keep writes my version, Load shows theirs, Compare lists every field, marks those that differ with "(differs)" and applies the chosen mix. After the deletion the editor closes and the toast "This item was deleted in another tab" offers [Restore with my text], which brings the item back with my text at the end of its group (and says that links and hierarchy could not be restored when it had any).
+
+- [ ] Operations (Undo, Duplicate, switching items) during an open conflict tell you to choose first and move the focus to the choices.
+- [ ] The banner is announced by a screen reader (role alert) and all buttons can be used with the keyboard; the Compare dialog is named and its Mine/Theirs choices are radio groups per field.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 2.11 Recovery entries
+
+**AC-58** — Unsaved text kept in a recovery entry is offered for restore at the next start.
+**AC-90** — A recovery entry exists while a conflict banner is shown with edits, is removed when the edits are saved or discarded, and is offered at the next start otherwise.
+1. Automated: suite `Recovery` (manager, editor timing, offers) and `node tools/conflict-check.mjs` (two real tabs, a real reload).
+2. By hand: open the same item in two tabs, type in tab A (do not save), save a change in tab B so the conflict banner appears in tab A, type a little more in tab A, then close or reload tab A without choosing. Open the app again.
+
+Expected: while the banner is shown the text is kept (first when the banner appears, then about a second after you stop typing); choosing [Keep my version], [Load their version] or [Compare → Apply] removes it. After the reload a banner reads "Recovered unsaved text for “…”" — with [Restore] [Discard] when the item is unchanged, otherwise it says the item was changed or deleted since and offers [Restore as a new item] [Copy text] [Discard] (never overwriting). Restore opens the item and shows a toast; Copy text keeps the offer open. Entries older than 30 days are not offered. At most 20 are kept; when one makes room the toast "The oldest recovered text for “…” was removed because at most 20 are kept." appears once.
+
+- [ ] Block writing (for example fill the disk quota or disable storage in a test profile), type in the editor and switch to another tab: a recovery entry is written when the save failed and offered at the next start. (Hard to provoke on purpose; the suite covers it with a failing adapter.)
+- [ ] The offers are announced to screen readers (status role) and every button can be reached with the keyboard.
+- [ ] "Delete recovered texts" (Settings → Data, Phase 3) and Replace import call `RecoveryManager.clear()`; "Reset all settings" leaves entries alone.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 2.12 Browser tab title
+
+**AC-86** — The tab title shows the open item or group and the "● " prefix while there are unsaved changes.
+1. Automated: suite `Tab title` (pure title, live title with the editor) and `node tools/editor-check.mjs` (real Edge).
+2. By hand: open the app in two tabs. In one tab open an item, type in the title field, wait, press Save; click another item; delete the open item. Look at the tab strip (and the Windows taskbar thumbnail) each time.
+
+Expected: "Inbox — My TODO List" with nothing open; "<item title> — My TODO List" with an item open; "● <title> — My TODO List" while there are unsaved changes (the typed title shows at once; an empty title falls back to the saved one); the dot disappears after the save; a title longer than 60 characters is cut with an ellipsis; markup in a title is shown as text. Until the sidebar exists (Phase 3) the group name is the default group.
+
+- [ ] Two tabs with different items open can be told apart in the tab strip.
+- [ ] The tab title is announced by screen readers when the tab is switched to (browser behavior).
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 2.13 Undo for Phase 2 operations
+
+**AC-42** — Every basic operation except import can be undone; history up to `undoLevels` (default 50), kept in storage, toast informs the user (Phase 2 operations).
+**AC-70** — Every operation is undoable, announced to screen readers, and covered by an acceptance criterion (Phase 2 part).
+1. Automated: suite `Phase 2 undo` (an operation matrix: every Phase 2 operation is undone exactly, one step each, with a name; history limit, storage and other tabs; the controls) and all earlier suites.
+2. By hand: perform each operation of the table below once (create, edit, state, delete, duplicate, …), then press Undo (button, Ctrl+Z outside text fields, the toast, and the arrow menu with several steps).
+
+Expected: the Undo button's tooltip names the action ("Undo: Delete “Write report”"), each operation is one step, the toast Undo works for 8 seconds and closes by itself when a newer change makes it stale, Ctrl+Z does nothing inside text fields and dialogs, the focus moves to the restored item, and a screen reader announces "Undone: …".
+
+**AC-70 review of Phase 2** (undoable = one undo step; announced = text for screen readers; test = automated criterion; texts = in `messages.json`):
+
+| Feature | Undoable | Announced | Criterion and test | Texts | Checklist |
+|---|---|---|---|---|---|
+| 2.1 Item list, New TODO | yes, "Create “…”" | live region "Created “…” in …" and the toast | AC-01, AC-66 | yes | 2.1 |
+| 2.2 TodoManager basics | yes (one step per save) | status bar "All changes saved" | AC-01, 02, 05, 06 | yes | — (logic) |
+| 2.3 URL list | yes, part of the save | "Copied to the clipboard.", "Link removed." and the save status | AC-08, AC-50 | yes | 2.3 |
+| 2.4 Color picker | yes, part of the save | contrast line is a status region | AC-07, 60, 82 | yes | 2.4 |
+| 2.5 Editor and autosave | yes, "Edit “…”"; a save with no change adds no step | status bar text changes | AC-33, AC-69 | yes | 2.5 |
+| 2.6 Delete | yes, "Delete “…”" (item and links) | "Deleted “…”" and the toast | AC-03 | yes | 2.6 |
+| 2.7 Delete-parent dialog | yes, one step for all three choices | "Deleted “…”" | AC-31 | yes | 2.7 |
+| 2.8 Done cascade | yes, cascade and revert are one step each | "N subitems changed with it" | AC-39, AC-05 | yes | 2.8 |
+| 2.9 Duplicate, Duplicate… | yes, "Duplicate “…”" | "Duplicated as New" and the toast | AC-04, 93, 74 | yes | 2.9 |
+| 2.10 Conflicts | the resolution is a normal save or restore ("Restore “…”") | banner (alert), "Conflict resolved." | AC-48 | yes | 2.10 |
+| 2.11 Recovery entries | not undoable by design (a safety copy, not a user change) | banners (status) | AC-58, AC-90 | yes | 2.11 |
+| 2.12 Tab title | n/a (no data change) | browser announces the tab title | AC-86 | yes | 2.12 |
+
+- [ ] Every row above was tried by hand with a screen reader and the status text was heard.
+- [ ] After 50+ operations the oldest steps are gone and the menu says how many steps an older entry would undo.
+- [ ] Lowering "Undo levels" (Phase 3 settings) asks before dropping steps.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 3.1 GroupManager
+
+**AC-13 / AC-14 / AC-32 / AC-44 / AC-76** — Groups can be created with unique names, renamed, recolored, reordered and deleted with safe rules.
+1. Automated: suite `GroupManager` (names, uniqueness ignoring case and accents, ordering, delete with target, undo).
+2. By hand, once the sidebar exists (feature 3.2): create two groups, rename one to the name of the other in different letter case, move groups up and down, delete a group that has items and choose a target, cancel a delete.
+
+Expected: new groups are "New group 1", "New group 2" (lowest free number); a duplicate, empty or 65-character name is refused with a message; the delete dialog asks for the target group and cancel changes nothing; the last group has no Delete; the moved items appear at the end of the target in their previous order; Undo brings the group and its items back.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 3.2 Sidebar
+
+**AC-16** — The hamburger collapses the sidebar to a narrow strip and reopens it; the state survives a reload. (AC-13, AC-14 and AC-32 can now be run by hand too; see 3.1.)
+1. Automated: suite `Sidebar` (views, counts, ARIA, keyboard, menu, rename, delete, colors) and `node tools/editor-check.mjs [screenshotDir]` (real Edge: add group, switch views, collapse and reload).
+2. By hand: click the ☰ button; reload the tab; click it again. Click "+ Add Group" and type a name; create a second group; right-click a group (or Shift+F10 / the menu key) and try each entry; press F2 on a focused group; try to rename a group to the name of another in different case; delete a group with items and pick the target; cancel once.
+
+Expected: the sidebar becomes a 44-pixel strip with only the ☰ button and returns with the same entries; the collapsed state is still there after a reload. The four views (All Items, Opened, New, Done) sit above the groups with counts, the tooltip reads "12 items (3 subitems)"; clicking an entry shows its items (the status bar and the tab title follow); a new group is selected with its name ready for editing; Enter saves, Escape cancels, a taken or empty name shows a message and keeps the field; Move Up/Down reorder; the last remaining group has no Delete; deleting asks for the target and Cancel changes nothing; the toast offers Undo.
+
+- [ ] The tree is read by a screen reader as a navigation with a tree (entry name, count and tooltip), and arrow keys, Home/End, Enter/Space, F2 and the menu key work; there is one Tab stop in the tree.
+- [ ] A virtual view menu offers only Rename view, Change Color and Reset to default.
+- [ ] The Escape key closes the context menu and returns the focus to the entry.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 3.3 Move to group
+
+**AC-17 / AC-47 / AC-77** — Changing the group moves the item and its subtree to the end of the target group and updates `modifiedAt`; a subitem alone cannot be moved; the toast offers [Show in group] and [Undo].
+1. Automated: suite `Move to group` (rule, order, subtree, undo, editor field, toast, flush before the move).
+2. By hand: open an item, change the Group field. Press "Show in group". Undo from the toast. Open a subitem (Phase 5, feature 5.1) and look at its Group field; move its parent. ("Move to Group" in the action menu and the drag version arrive with Phases 4 and 6.)
+
+Expected: the item leaves its list and appears at the end of the target group's list; the toast reads "Moved 1 item to “…”" (or "N items" with a subtree) with [Show in group] [Undo]; Show in group switches the sidebar and selects the item; Undo moves it back; for a subitem the field is disabled and says "A subitem cannot be moved to another group on its own. Detach it from its parent first."; unsaved edits are saved first.
+
+- [ ] A screen reader announces "Moved … to …" and the Group field keeps the focus after the move.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 3.4 Group colors and virtual view customization
+
+**AC-15 / AC-43** — The group color persists after a reload and its text reaches 4.5:1; all four virtual views can be renamed and recolored, and each can be reset to its default.
+1. Automated: suites `Group and view colors` (persistence, contrast of every preset and 2,000 random colors, names, resets, live sync) and `Sidebar` (the menus).
+2. By hand: right-click a group → Change Color, pick a pastel, a strong color and a custom one; reload. Do the same for All Items, Opened, New and Done (Rename view, Change Color, Reset to default). Name a view like an existing group. Try an empty view name. Repeat in Settings → Views (feature 3.5).
+
+Expected: the entry shows the color with black or white text that is clearly readable in light and dark mode; the color is still there after a reload and in a second tab; a view may carry the name of a group; an empty name restores the default name; Reset to default restores both name and color of that view only.
+
+- [ ] Selected entries with a color are still recognizable (outline) and readable in Windows high-contrast mode.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 3.5 Settings dialog
+
+**AC-52** — All settings in plan section 18 can be changed and reset; out-of-range values are refused inline.
+1. Automated: suite `Settings dialog` (every section, ranges, reset, reset all, live sync) and `node tools/editor-check.mjs` (real Edge: open from the gear, save, refuse, Escape).
+2. By hand: open the gear dialog. Change each setting (default view, default group, priority, color and state of new items, autosave seconds, undo steps, the four view names and colors, theme, tile size); type 4 and 3601 into the autosave field and 0 and 201 into the undo field; lower the undo steps below the number of stored steps; press each "Reset to default"; press "Reset all settings" and cancel once; open the dialog in a second tab and change a value there.
+
+Expected: valid values are saved when you leave the field or press Enter (and announced "Setting saved."), invalid ones show the reason and are not saved; the autosave field is in seconds (default 300); lowering the undo steps below the stored count asks "Delete N older undo steps?"; Reset to default and Reset all settings (with confirmation) restore the defaults and leave items and groups alone; the other tab's change shows up in the open dialog without disturbing the field you are typing in; Escape closes and the focus returns to the gear. The new-item settings take effect for the next + New TODO.
+
+- [ ] The dialog traps the Tab key, every field has a visible label, and errors are announced (role alert).
+- [ ] Data and About sections appear after features 3.7 to 3.12.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 3.6 Theme override
+
+**AC-53** — Light and dark themes follow the system setting and every text/background pair reaches 4.5:1.
+1. Automated: suites `Theme` (every token pair in light and dark, forced dark = system dark) and `Theme override` (the setting is applied live; the real tokens of forced light and dark) and `node tools/editor-check.mjs` (real Edge).
+2. By hand: Settings → Appearance → Theme: choose Dark, Light, System. Switch Windows between light and dark mode in each case. Open two tabs and change the theme in one.
+
+Expected: System follows the Windows setting immediately; Light and Dark stay as chosen whatever Windows says; the change is applied at once in every open tab; default colors of items, groups and the priority/state pills switch with the theme and stay readable; a color you picked yourself is shown unchanged with automatic black or white text.
+
+- [ ] Focus rings, borders, banners and dialogs are clearly visible in both themes (also in Windows high-contrast mode).
+- [ ] After a reload the chosen theme is applied without a long flash of the other theme.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 3.7 Export
+
+**AC-27 / AC-63** — Export downloads a file named with date and time that contains exactly the keys listed in plan 19.1 (and imports into an empty store without repairs: the round trip is tested with the import, feature 3.8).
+1. Automated: suite `Export` (keys, file name, nothing excluded leaks, copy, meta record, flow) and `node tools/editor-check.mjs` (real Edge: the download link, its content and the recorded date).
+2. By hand: type in the editor without saving, then Settings → Data → "Export a backup". Open the downloaded file in a text editor.
+
+Expected: the unsaved text is saved first; Edge saves `my-todo-backup-YYYY-MM-DD-HHmm.json` (local date and time) in the downloads folder (Edge may ask or show its download bubble); the toast reads "Backup saved: <file name>"; the Data section shows "Last export: <date and time>"; the file is readable JSON with exactly `schemaVersion`, `appVersion`, `exportedAt`, `todos`, `groups` and `settings` (no undo history, recovery texts, layout state or backup copy).
+
+- [ ] The Data section also says that the items live only in this browser and are deleted with the extension.
+- [ ] A screen reader announces "Backup saved: …".
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 3.8 Import
+
+**AC-28 / AC-35 / AC-36 / AC-37** — An exported file imported into an empty store gives identical data; invalid files are rejected without changes; bad values are repaired and reported; a failed import restores the backup; same-id items are overwritten, same-name groups merge, missing link targets are dropped.
+1. Automated: suites `Import` (planning, sanitizing, merge/replace, backup, rollback, 3,000 items) and `Import flow` (dialogs) and `node tools/editor-check.mjs` (real Edge: export → Replace import → identical data → Restore).
+2. By hand: Settings → Data → "Import a backup…". Try: a file that is not JSON (rename a .txt), a backup edited by hand (change a color to `red`, a title to 1,100 characters, a URL to `example.com`, remove an item that another item links to), your own export (Merge and Replace), and a file with `"schemaVersion": 99`.
+
+Expected: a bad file gets the dialog "This file cannot be imported" with the reason and "Your data was not changed."; a good file shows the options (Merge default, "Import settings" off) with the live preview "12 new, 5 overwritten, 0 removed" and, when values will be repaired, how many; Replace asks again with the number of items that will be removed; after the import the toast gives the counts and the data matches the file (items with the same id overwritten, groups with the same name merged, links to missing items dropped); the repaired values and dropped links are listed in the result (feature 3.10). The data before the import stays in the backup slot until the next import.
+
+- [ ] While importing 1,000+ items the page stays usable and the result appears in a reasonable time.
+- [ ] The open editor's unsaved text is saved before the file chooser opens.
+- [ ] Everything in the dialogs is announced and can be used with the keyboard.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 3.9 Restore before import
+
+**AC-57 / AC-64** — After an import, "Restore" in Settings → Data returns the data to its state before the import in one atomic write; the safe-mode restore button works with the real backup.
+1. Automated: suite `Restore` (diff, atomic restore, new backup, other tabs, safe-mode path, the Data row), `node tools/safe-mode-check.mjs` (real Edge safe mode with the restore function) and the Phase 1 safe-mode suites.
+2. By hand: import a backup with Replace; change a few items; open Settings → Data: "Data before the last import (date, time): N items in M groups. [Restore] [Delete]". Press Restore and read the question; confirm; check the data and press Restore again (reverse it). Open a second tab before restoring and watch it. Delete the backup. To try safe mode: damage the stored data on purpose in a test profile (see `tools/safe-mode-check.mjs`) and press "Restore from the last backup".
+
+Expected: the question names the date and says how many items were added, changed and deleted since the import; the restore replaces the data in one step, keeps the current data as the new backup (so a second Restore reverses it), clears the undo history and shows a toast; other open tabs show the restored data and "Data was restored in another tab."; Delete asks first and removes the backup slot; the safe-mode screen offers Restore only while a backup exists and it brings the data back.
+
+- [ ] The question and the toast are announced; Cancel has the focus in the question.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 3.10 Import result dialog
+
+**AC-35 (result dialog part)** — Every repair is notified to the user.
+1. Automated: suite `Import result` (every report code has a sentence; the dialog) and `node tools/editor-check.mjs` (real Edge: the dialog after an import with broken values; screenshot).
+2. By hand: import a backup you edited (bad color, over-long title, `example.org` as a link, a link to an item that does not exist, a parent in another group), with Merge.
+
+Expected: a dialog "Import finished" with "N new, N overwritten, N removed", the number of groups added or merged, and a list "N repairs and notes" in plain sentences that name the item and show the original text of a changed title, link or color; "Nothing needed to be repaired." for a clean file; [Restore] (same as in Settings → Data) and [Close]. The list can be scrolled with the keyboard. Phase 7 (feature 7.1) adds the collapsible report with Copy and Save.
+
+- [ ] The dialog is announced when it opens and the list is readable by a screen reader.
+- [ ] A very long report (hundreds of repairs) stays responsive and says how many more there are.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 3.11 Export reminder
+
+**AC-68** — The last-exported date turns amber after 30 days or 50 changes; clicking it exports; the reminder can be switched off.
+1. Automated: suite `Export reminder` (the rule, the status bar control, the Settings switch) and `node tools/editor-check.mjs` (real Edge: the date after an export).
+2. By hand: look at the right end of the status bar before and after an export. Make 50 changes (create or edit items) after an export and look again; click it. To see the 30-day case set the clock of a test profile forward or edit `meta.lastExportedAt` in storage. Switch "Remind me to export a backup" off in Settings → Data.
+
+Expected: "Not exported yet" or "Last export: <date>" as a button; after 30 days or 50 changes it reads "⚠ Backup due · Last export: <date>" on an amber background with a tooltip that says why; clicking it exports at once (the toast "Backup saved: …") and the warning goes away; with the switch off the warning never appears, but the date stays and the click still exports. Other tabs update through the live sync.
+
+- [ ] The warning is recognizable without color (the words and the ⚠ marker) and readable in light and dark themes.
+- [ ] A screen reader reads the date and the reason in the button's name.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 3.12 About, diagnostics, shortcuts cheat sheet, privacy page
+
+**AC-89** — Settings → About shows the version, counts and size; "Copy diagnostics" copies text that contains no titles, comments or URLs.
+1. Automated: suite `About` (platform checks, diagnostics text, shortcut rows, the privacy page and the manifest promises as static checks; the sections with secrets in the data) and `node tools/editor-check.mjs` (real Edge: About values, the privacy page in a tab).
+2. By hand: Settings → About: read the version and counts, open the privacy statement, press "Copy diagnostics" and paste it into a text editor. Scroll to "Keyboard shortcuts" and try a few of the keys.
+
+Expected: version, number of items and groups and an approximate size of the stored data; the privacy page opens in a new tab inside the extension and says that no data leaves the device, nothing is collected, unsaved text is kept locally for up to 30 days, the extension has no access to websites and loads no code from the internet; the pasted diagnostics contain the version, the Edge version, the counts, the size, the date of the last export, the platform checks and the last errors — and no titles, comments, links or group names. The shortcuts listed all work as described.
+
+- [ ] The privacy page and the cheat sheet read well in light and dark themes and with a screen reader (keys are marked as keys).
+- [ ] After features of Phases 4 to 6 add keys (table, tiles, action menu, navigation), `core/shortcuts.js` lists them too.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 3.13 Undo for Phase 3 operations
+
+**AC-42 (Phase 3 part)** — Every basic operation except import can be undone: create, rename, recolor, reorder and delete groups (delete restores the group and moves its items back), and moving items between groups.
+**AC-70 (Phase 3 part)** — Every operation is undoable, announced to screen readers, and covered by an acceptance criterion.
+1. Automated: suite `Phase 3 undo` (an operation matrix of 11 group and move operations, refusals add no step, not-undoable-by-design items, in-order undo across operations, and the screens that follow an undo) plus all earlier suites.
+2. By hand: create, rename, recolor, move and delete groups (also the group that is the default group), move items between groups, then press Undo (button, the arrow menu, Ctrl+Z outside text fields, the toast).
+
+Expected: the Undo tooltip names each action ("Undo: Delete group “Home”"); the sidebar, the editor's Group field and the Settings group list follow every undo; a deleted group returns with its items at their old places; settings changes, export, recovery entries and the backup slot are not undoable (settings have Reset buttons; an import clears the undo history and says so in the result dialog).
+
+**AC-70 review of Phase 3** (undoable = one undo step; announced = text for screen readers; test = automated criterion; texts = in `messages.json`):
+
+| Feature | Undoable | Announced | Criterion and test | Texts | Checklist |
+|---|---|---|---|---|---|
+| 3.1 GroupManager | yes, one step each: create, rename, recolor, move, delete (with items) | "Group “…” added", "Renamed to “…”", "Moved “…” up/down", "Color of “…” changed", the delete toast | AC-13, 14, 32, 44, 76 | yes | 3.1 |
+| 3.2 Sidebar | uses 3.1; collapsing is layout state (not data) | tree with names and counts; actions announced | AC-16 (manual) | yes | 3.2 |
+| 3.3 Move to group | yes, "Move “…” to “…”" | "Moved N items to “…”" and the toast with Undo | AC-17, 47, 77 | yes | 3.3 |
+| 3.4 Colors, virtual views | group color yes; view names/colors are settings (Reset instead) | "Color of “…” changed", "Renamed to …" | AC-15, 43 | yes | 3.4 |
+| 3.5 Settings dialog | no, by design (Reset to default / Reset all) | "Setting saved.", "… was reset to its default." | AC-52 | yes | 3.5 |
+| 3.6 Theme override | no, by design (a setting) | the page changes; the select announces the change | AC-53 | yes | 3.6 |
+| 3.7 Export | no (writes no data); records the date only | "Backup saved: …" | AC-27, 63 | yes | 3.7 |
+| 3.8 Import | no, by design: backup + Restore instead; clears the history | "Importing…", the counts, the result dialog | AC-28, 35, 36, 37 | yes | 3.8 |
+| 3.9 Restore | no, by design: reversible once through the new backup | the question and "Restored the data from before the import …" | AC-57, 64 | yes | 3.9 |
+| 3.10 Result dialog | n/a (display) | modal dialog announced | AC-35 (manual) | yes | 3.10 |
+| 3.11 Export reminder | n/a (display) | button name says date and reason | AC-68 (manual) | yes | 3.11 |
+| 3.12 About, shortcuts, privacy | n/a (display) | "Diagnostics copied …" | AC-89 | yes | 3.12 |
+
+- [ ] Every row above was tried by hand with a screen reader.
+- [ ] After a group deletion that moved the default group, the Settings default group shows a group that exists (the setting itself is not undone).
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 4.1 Table view
+
+**AC-18** — The table shows color, title, priority, state, modified and links, and sorts by each sortable column.
+1. Automated: suite `Table` (sorting rules, rows, view layout, the table component: roles, header sort with aria-sort, sort control, resize, Columns menu, ellipsis) and `node tools/editor-check.mjs` (real Edge: the table in the running app).
+2. By hand: create a handful of items with different titles (including accented ones and one with 1,000+ characters), priorities, states and colors. Click each column header twice; use the "Sort by" control (including Date created and Manual order); drag a column border and use the arrow keys on it; open "Columns" (and right-click the header), hide and show columns, "Reset this view's layout"; open All Items and Done.
+
+Expected: columns color, title, priority, state, modified (browser locale), links (count); the sorted header shows ▲/▼ and is announced as ascending/descending; titles sort ignoring case and accents and in natural order (2 before 10); manual order is the default of a group, All Items/Opened/New/Done start with the newest change first and add a Group column; long titles end with an ellipsis and show the full text as a tooltip; widths and hidden columns are remembered per view after a reload; the title column cannot be hidden.
+
+- [ ] A screen reader announces the table as a grid with its row count, column headers with their sort state, and each row.
+- [ ] Dragging a column border works with the mouse and with the arrow keys on the border; the table scrolls sideways instead of breaking when it is narrow.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 4.2 Tile view
+
+**AC-19** — Tiles show title, priority, state, a comment excerpt and the link and subitem counts, in the item color.
+1. Automated: suite `Tiles` (excerpt, card content, counts, group label, listbox ARIA, two-dimensional keys, mode switch per view, size slider, focus after delete). The real-Edge tile step in `tools/editor-check.mjs` is written but has not been run.
+2. By hand: switch a group to "Tiles" ("View as"); use items with comments, colors, links and subitems; arrow keys, Home/End, Enter; click a "N subitems, M done" count; in All Items click a group label; change the size with the slider and in Settings; switch another group to Tiles and back.
+
+Expected: cards show the title (two lines), priority and state, up to three lines of comments, link count and "3 subitems, 1 done" (direct children), item color with black or white text; the count opens the list with that parent expanded; the group label switches group and selects the item; the slider shows only in tile mode; each view remembers its mode.
+
+- [ ] A screen reader announces a list box of options and follows the active tile.
+- [ ] Usable from 900 px with small, medium and large cards.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |
+
+## 4.3 Nested tree
+
+**AC-84** — Counting rules: tiles and preview count direct children, the status bar counts subitems at every level, "Has subitems" means a direct child.
+1. Automated: suites `Table` (counting rules, tree rows, expand/collapse, Right/Left keys) and `Tiles` (subitem count). The status bar, preview and filter parts are tested with 4.4, 4.5 and 4.8.
+2. By hand: make a parent with two children, one of them with a child; expand and collapse with the toggle and with Right/Left; sort by title; switch to All Items; reload the tab.
+
+Expected: children sit under their parent and sort among siblings; expanded state is kept per view after a reload; Right expands, Right again enters the first child, Left on a child goes to the parent, Left on an open parent collapses it; a tile shows "2 subitems" (not 3).
+
+- [ ] A screen reader announces expanded/collapsed and the level of each row.
+
+| Last run | Result | Tester |
+|---|---|---|
+| | | |

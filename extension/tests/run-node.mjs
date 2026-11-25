@@ -3,7 +3,7 @@
 // (node tools/run-tests.mjs runs those headless).
 import { runAll } from "./lib/harness.js";
 
-for (const name of ["theme", "utils", "models", "relationship", "storage-adapter", "storage-manager", "settings-manager", "startup", "safe-mode", "undo-manager", "toast", "a11y", "fixture", "error-handler", "hint-strip"]) await import(`./suites/${name}.test.js`);
+for (const name of ["theme", "utils", "models", "relationship", "storage-adapter", "storage-manager", "settings-manager", "startup", "safe-mode", "undo-manager", "toast", "a11y", "fixture", "error-handler", "hint-strip", "todo-manager", "item-list", "url-list", "color-picker", "editor", "delete", "delete-parent", "done-cascade", "duplicate", "conflict", "recovery", "tab-title", "phase2-undo", "group-manager", "sidebar", "move", "view-colors", "settings-dialog", "theme-override", "export", "import", "import-flow", "restore", "import-result", "export-reminder", "about", "phase3-undo", "table", "tiles"]) await import(`./suites/${name}.test.js`);
 
 const results = await runAll();
 let failed = 0;

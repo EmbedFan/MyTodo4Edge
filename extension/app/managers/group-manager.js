@@ -1,0 +1,165 @@
+// GroupManager: create, rename, recolor, reorder and delete groups (plan 4.1-4.3, feature 3.1).
+//
+// Every operation is ONE StorageManager.transaction (validated, written in one batch, one undo step).
+// No physical group is protected: "Inbox" is only the initial default group. The virtual views (All Items, Opened, New, Done)
+// are not groups and are customized through SettingsManager.
+import { EVENTS, LIMITS } from "../core/constants.js";
+import { eventBus } from "../core/event-bus.js";
+import { createGroup } from "../models/group-model.js";
+import { nowIso } from "../utils/date-utils.js";
+import { t } from "../utils/i18n.js";
+import { generateGroupName, isValidColor, sortOrderAtEnd, validateGroupName } from "../utils/validation.js";
+
+export class GroupManager {
+    #storage;
+    #events;
+    #now;
+
+    // storage: StorageManager; options.now(): ISO clock (tests).
+    constructor(storage, { events = eventBus, now = nowIso } = {}) {
+        this.#storage = storage;
+        this.#events = events;
+        this.#now = now;
+    }
+
+    // ---------------------------------------------------------------- reading
+
+    get(id) { return this.#storage.getGroup(id); }
+
+    // All groups in sidebar order.
+    list() { return Object.values(this.#storage.getGroups()).sort((a, b) => a.sortOrder - b.sortOrder || a.createdAt.localeCompare(b.createdAt)); }
+
+    // Items and subitems of a group (the sidebar tooltip "12 items (3 subitems)").
+    counts(groupId) {
+        let items = 0;
+        let subitems = 0;
+        for (const todo of Object.values(this.#storage.getAllTodos())) {
+            if (todo.groupId !== groupId) continue;
+            items++;
+            if (todo.parentId !== null) subitems++;
+        }
+        return { items, subitems };
+    }
+
+    // A group can be deleted only while another one exists to receive its items.
+    canDelete() { return Object.keys(this.#storage.getGroups()).length > 1; }
+
+    // ---------------------------------------------------------------- creating and changing
+
+    // Creates a group at the end of the list. name is optional: without it the first unused "New group n" is used.
+    // Returns { ok: true, group } or { ok: false, errorKey }.
+    async create({ name = null, color = null } = {}) {
+        if (!isValidColor(color)) return { ok: false, errorKey: "settingsInvalidValue" };
+        const groups = this.list();
+        const checked = validateGroupName(name ?? generateGroupName(groups), groups);
+        if (!checked.ok) return { ok: false, errorKey: checked.errorKey };
+        const group = createGroup({ name: checked.value, color, sortOrder: sortOrderAtEnd(groups) }, { now: this.#now() });
+        await this.#storage.transaction((tx) => {
+            // Re-check inside the lock: another tab may have created the same name a moment ago.
+            if (!validateGroupName(checked.value, Object.values(tx.workingGroups())).ok) throw new GroupNameTakenError();
+            tx.putGroup(group, { touch: false });
+        }, { label: t("undoLabelGroupCreate", [group.name]) }).catch((error) => {
+            if (error instanceof GroupNameTakenError) return null;
+            throw error;
+        });
+        const stored = this.get(group.id);
+        if (!stored) return { ok: false, errorKey: "groupNameTaken" };
+        this.#events.emit(EVENTS.GROUP_CREATED, { id: group.id });
+        return { ok: true, group: stored };
+    }
+
+    // Returns { ok: true, group, changed } or { ok: false, errorKey | reason: "notFound" }.
+    async rename(id, name) {
+        const group = this.get(id);
+        if (!group) return { ok: false, reason: "notFound" };
+        const checked = validateGroupName(name, this.list(), id);
+        if (!checked.ok) return { ok: false, errorKey: checked.errorKey };
+        return this.#change(id, (g) => { g.name = checked.value; }, t("undoLabelGroupRename", [group.name]), (tx) => {
+            if (!validateGroupName(checked.value, Object.values(tx.workingGroups()), id).ok) return { ok: false, errorKey: "groupNameTaken" };
+            return null;
+        });
+    }
+
+    // color: null (follow the theme) or "#RRGGBB".
+    async recolor(id, color) {
+        const group = this.get(id);
+        if (!group) return { ok: false, reason: "notFound" };
+        if (!isValidColor(color)) return { ok: false, errorKey: "settingsInvalidValue" };
+        return this.#change(id, (g) => { g.color = color; }, t("undoLabelGroupColor", [group.name]));
+    }
+
+    // Moves a group one place up or down in the sidebar order (the two neighbours swap positions).
+    // Returns { ok: true } or { ok: false, reason: "atStart" | "atEnd" | "notFound" }.
+    async move(id, direction) {
+        if (direction !== "up" && direction !== "down") throw new TypeError(`Unknown direction: ${String(direction)}`);
+        const groups = this.list();
+        const index = groups.findIndex((g) => g.id === id);
+        if (index < 0) return { ok: false, reason: "notFound" };
+        const other = groups[index + (direction === "up" ? -1 : 1)];
+        if (!other) return { ok: false, reason: direction === "up" ? "atStart" : "atEnd" };
+        await this.#storage.transaction((tx) => {
+            const a = tx.getGroup(id);
+            const b = tx.getGroup(other.id);
+            if (!a || !b) return;
+            const order = a.sortOrder;
+            tx.putGroup({ ...a, sortOrder: b.sortOrder });
+            tx.putGroup({ ...b, sortOrder: order });
+        }, { label: t("undoLabelGroupMove", [groups[index].name]) });
+        this.#events.emit(EVENTS.GROUP_UPDATED, { id, fields: ["sortOrder"] });
+        return { ok: true };
+    }
+
+    // ---------------------------------------------------------------- deleting
+
+    // Deletes a group; its items (with their subitems) go to targetGroupId and are appended at the end of that group in their
+    // previous order. Allowed only while more than one group exists. If the deleted group was the default group the first
+    // remaining group becomes the default. One transaction, one undo step (the group comes back and the items move back).
+    // Returns { ok: true, moved, targetGroupId } or { ok: false, reason: "lastGroup" | "notFound" | "badTarget" }.
+    async remove(id, targetGroupId) {
+        if (!this.get(id)) return { ok: false, reason: "notFound" };
+        if (!this.canDelete()) return { ok: false, reason: "lastGroup" };
+        if (targetGroupId === id || !this.get(targetGroupId)) return { ok: false, reason: "badTarget" };
+
+        const name = this.get(id).name;
+        let moved = 0;
+        await this.#storage.transaction((tx) => {
+            const working = tx.workingTodos();
+            const inGroup = Object.values(working).filter((todo) => todo.groupId === id);
+            const roots = inGroup.filter((todo) => todo.parentId === null).sort((a, b) => a.sortOrder - b.sortOrder);
+            let order = Object.values(working).filter((todo) => todo.groupId === targetGroupId && todo.parentId === null).reduce((max, todo) => Math.max(max, todo.sortOrder), 0);
+            // Roots are appended after the target's last root item in their previous order; subitems keep their own order under their parent.
+            for (const root of roots) { order += LIMITS.SORT_STEP; tx.putTodo({ ...root, groupId: targetGroupId, sortOrder: order }); }
+            for (const todo of inGroup) if (todo.parentId !== null) tx.putTodo({ ...todo, groupId: targetGroupId });
+            moved = inGroup.length;
+            tx.deleteGroup(id);
+            if (tx.getSetting("defaultGroupId") === id) {
+                const remaining = Object.values(tx.workingGroups()).sort((a, b) => a.sortOrder - b.sortOrder);
+                tx.setSetting("defaultGroupId", remaining[0]?.id ?? null);
+            }
+        }, { label: t("undoLabelGroupDelete", [name]) });
+        this.#events.emit(EVENTS.GROUP_DELETED, { id, targetGroupId, moved });
+        if (moved > 0) this.#events.emit(EVENTS.TODO_MOVED, { ids: [], groupId: targetGroupId });
+        return { ok: true, moved, targetGroupId };
+    }
+
+    // ---------------------------------------------------------------- internals
+
+    async #change(id, mutate, label, extraCheck = null) {
+        let outcome = { ok: true };
+        await this.#storage.transaction((tx) => {
+            const group = tx.getGroup(id);
+            if (!group) { outcome = { ok: false, reason: "notFound" }; return; }
+            const refusal = extraCheck?.(tx);
+            if (refusal) { outcome = refusal; return; }
+            const next = { ...group };
+            mutate(next);
+            tx.putGroup(next);
+        }, { label });
+        if (!outcome.ok) return outcome;
+        const group = this.get(id);
+        this.#events.emit(EVENTS.GROUP_UPDATED, { id });
+        return { ok: true, group };
+    }
+}
+
+class GroupNameTakenError extends Error {}

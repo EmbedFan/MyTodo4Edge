@@ -42,5 +42,7 @@ export const EVENTS = Object.freeze({
     STORAGE_SYNCED: "storage:synced",
     SETTINGS_CHANGED: "settings:changed",
     UNDO_PERFORMED: "undo:performed",
-    IMPORT_COMPLETED: "import:completed"
+    IMPORT_COMPLETED: "import:completed",
+    EXPORT_COMPLETED: "export:completed",
+    LAYOUT_CHANGED: "layout:changed"
 });

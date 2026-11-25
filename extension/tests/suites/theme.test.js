@@ -37,9 +37,12 @@ test("AC-34: the automatic text color reaches 4.5:1 on any color", () => {
 test("AC-53: every text/background pair of the light and dark theme reaches 4.5:1", async () => {
     const css = await readText(new URL("../../app/styles/theme.css", import.meta.url));
     const [lightPart, darkPart] = css.split("@media (prefers-color-scheme: dark)");
+    const forcedDark = css.slice(css.indexOf(':root[data-theme="dark"]'));
     const tokens = (block) => Object.fromEntries([...block.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2]]));
     const light = tokens(lightPart);
     const dark = { ...light, ...tokens(darkPart) };
+    // The forced dark theme (Settings -> Appearance) must have exactly the tokens of the system dark theme.
+    assert.deepEqual(tokens(forcedDark), tokens(darkPart.slice(0, darkPart.indexOf(':root[data-theme="dark"]'))), "forced dark = system dark");
 
     const pairs = [["text", "bg-page"], ["text", "bg-surface"], ["text", "bg-raised"], ["text-muted", "bg-page"],
         ["text-muted", "bg-surface"], ["on-accent", "accent"], ["on-warning", "warning-bg"],

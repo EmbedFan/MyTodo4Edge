@@ -31,7 +31,7 @@ const DEFAULT_UNDO_LEVELS = 50;
 const UI_STATE_DEBOUNCE_MS = 1000;
 const DATA_KEYS = [KEYS.SCHEMA_VERSION, KEYS.TODOS, KEYS.GROUPS, KEYS.SETTINGS, KEYS.META, KEYS.UNDO_HISTORY, KEYS.BACKUP];
 
-export const defaultMeta = () => ({ lastExportedAt: null, recovery: [], revision: 0, writerId: null, checkedRevision: 0 });
+export const defaultMeta = () => ({ lastExportedAt: null, exportedRevision: 0, recovery: [], revision: 0, writerId: null, checkedRevision: 0 });
 
 const INTERNAL = Symbol("transaction internals");
 
@@ -101,6 +101,11 @@ class Transaction {
     }
 
     setSetting(key, value) { this.#settings.set(key, clone(value)); }
+
+    // The current value of a meta key as this transaction sees it (a copy).
+    getMeta(key) {
+        return clone(this.#meta.has(key) ? this.#meta.get(key) : this.#base.meta[key]);
+    }
 
     // meta.revision and meta.writerId belong to the StorageManager.
     setMeta(key, value) {

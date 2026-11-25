@@ -17,7 +17,8 @@ export function isTypingTarget(element) {
 // elements: { undoButton, historyButton, menu }. undo: UndoManager. storage: StorageManager (for onCommit).
 // announce(text, { assertive }) tells screen readers (the live-region helper arrives with feature 1.13/1.14).
 // isDialogOpen(): true while a modal dialog is open. Returns { refresh, destroy }.
-export function bindUndoControls({ elements, undo, storage, events, announce = () => {}, isDialogOpen = () => document.querySelector("dialog[open], [aria-modal=true]") !== null, doc = document }) {
+// beforeUndo(): async; saves the open editor first (AC-69). Returning false cancels the undo.
+export function bindUndoControls({ elements, undo, storage, events, announce = () => {}, beforeUndo = async () => true, isDialogOpen = () => document.querySelector("dialog[open], [aria-modal=true]") !== null, doc = document }) {
     const { undoButton, historyButton, menu } = elements;
 
     const labelOf = (entry) => entry.label || t("undoUnnamed");
@@ -58,6 +59,8 @@ export function bindUndoControls({ elements, undo, storage, events, announce = (
     async function run(id) {
         const wasMenu = !menu.hidden;
         if (wasMenu) closeMenu({ focusButton: true });
+        // The open editor is saved first, so its edit becomes a step of its own and the undo does not run over unsaved text.
+        if (!(await beforeUndo())) return { ok: false, reason: "cancelled" };
         const outcome = await undo.undo(id);
         if (outcome.ok) {
             announce(outcome.count === 1 ? t("undoDone", [outcome.labels[0] || t("undoUnnamed")]) : t("undoDoneMany", [String(outcome.count)]), { assertive: false });

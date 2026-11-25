@@ -56,7 +56,8 @@ export function createNotifier({ elements, doc = document, timers = { setTimeout
     }
 
     // ---- toasts
-    function toast({ message, actionLabel = null, onAction = null, onClose = null, key = `toast-${++seq}`, durationMs = toastMs, dismissible = true } = {}) {
+    // extraActions: more buttons before the main action, [{ label, onClick }] (for example [Show in group] next to [Undo]).
+    function toast({ message, actionLabel = null, onAction = null, extraActions = [], onClose = null, key = `toast-${++seq}`, durationMs = toastMs, dismissible = true } = {}) {
         toasts.get(key)?.close();
         let timer = null;
         let closed = false;
@@ -74,8 +75,12 @@ export function createNotifier({ elements, doc = document, timers = { setTimeout
             stop();
             try { await onAction?.(); } finally { close(); }
         } }, actionLabel) : null;
+        const extras = extraActions.map((a) => h("button", { type: "button", class: "toast-action", onclick: async () => {
+            stop();
+            try { await a.onClick?.(); } finally { close(); }
+        } }, a.label));
         const dismiss = dismissible ? h("button", { type: "button", class: "toast-close", "aria-label": t("toastDismiss"), onclick: close }, "×") : null;
-        const node = h("div", { class: "toast", dataset: { key } }, h("span", { class: "toast-text" }, message), action, dismiss);
+        const node = h("div", { class: "toast", dataset: { key } }, h("span", { class: "toast-text" }, message), extras, action, dismiss);
         // The pointer or the keyboard focus on a toast keeps it open.
         node.addEventListener("pointerenter", stop);
         node.addEventListener("pointerleave", () => { if (timer === null && node.isConnected) start(); });
@@ -91,11 +96,11 @@ export function createNotifier({ elements, doc = document, timers = { setTimeout
 
     // A toast with an Undo button for the step `stepId` (default: the newest). Pressing Undo undoes exactly that step,
     // and only while it is still the newest one; when another change made it stale the toast closes by itself.
-    function undoToast({ message, undo, storage, events, stepId = undo.peek()?.id, key = "undo-toast" }) {
+    function undoToast({ message, undo, storage, events, stepId = undo.peek()?.id, key = "undo-toast", extraActions = [] }) {
         const offs = [];
         const staleCheck = () => { if (!undo.isNewest(stepId)) handle.close(); };
         const handle = toast({
-            message, key, actionLabel: t("toastUndo"),
+            message, key, actionLabel: t("toastUndo"), extraActions,
             onAction: async () => {
                 const outcome = await undo.undo(stepId, { onlyIfNewest: true });
                 if (outcome.ok) announce(t("undoDone", [outcome.labels[0] || t("undoUnnamed")]));

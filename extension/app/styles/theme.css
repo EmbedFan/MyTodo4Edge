@@ -37,8 +37,9 @@
     --state-done-bg: #cfe8cf; --state-done-text: #14380f;
 }
 
+/* The system setting applies unless the user forced a theme (Settings -> Appearance sets data-theme on the root element). */
 @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
         --bg-page: #1c1c1c;
         --bg-surface: #272727;
         --bg-raised: #323232;
@@ -70,4 +71,43 @@
         --state-opened-bg: #6e5f00; --state-opened-text: #fff8d1;
         --state-done-bg: #2f5a35; --state-done-text: #e4f6e4;
     }
+}
+
+/* Forced dark: the same tokens as above, whatever the system says. Keep both blocks identical (tests compare them). */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg-page: #1c1c1c;
+    --bg-surface: #272727;
+    --bg-raised: #323232;
+    --border: #8f8f8f;
+    --border-subtle: #444444;
+    --text: #f2f2f2;
+    --text-muted: #c2c2c2;
+    --accent: #479ef5;
+    --on-accent: #0a0a0a;
+    --focus: #77b7f7;
+    --warning-bg: #4d3b00;
+    --on-warning: #fff4ce;
+
+    --palette-1: #6b3a40;
+    --palette-2: #6b5030;
+    --palette-3: #675d27;
+    --palette-4: #35603d;
+    --palette-5: #2f5866;
+    --palette-6: #3d4670;
+    --palette-7: #5a3d6b;
+    --palette-8: #4a4a4a;
+
+    --priority-0-bg: #4a4a4a; --priority-0-text: #f2f2f2;
+    --priority-1-bg: #2f5a35; --priority-1-text: #e4f6e4;
+    --priority-2-bg: #2f4a75; --priority-2-text: #e1ecfb;
+    --priority-3-bg: #8a5200; --priority-3-text: #fff1de;
+    --priority-4-bg: #e5534b; --priority-4-text: #1a0000;
+    --state-new-bg: #2f4a75; --state-new-text: #e1ecfb;
+    --state-opened-bg: #6e5f00; --state-opened-text: #fff8d1;
+    --state-done-bg: #2f5a35; --state-done-text: #e4f6e4;
+}
+
+:root[data-theme="light"] {
+    color-scheme: light;
 }

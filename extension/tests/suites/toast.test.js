@@ -48,8 +48,11 @@ test("storage.onWriteFailed: told about failed writes and lock timeouts, with a 
     assert.equal(storage.getTodo(item.id).title, "Renamed", "retry applied the same change");
 
     // a lock timeout is reported too
-    const slow = storage.transaction(async () => { await sleep(80); }, { label: "slow" });
-    await sleep(10);
+    // Wait until the slow transaction really holds the lock (a fixed pause was not enough on a loaded machine).
+    let holding;
+    const holdingLock = new Promise((resolve) => { holding = resolve; });
+    const slow = storage.transaction(async () => { holding(); await sleep(150); }, { label: "slow" });
+    await holdingLock;
     await assert.rejects(() => storage.transaction(() => {}, { label: "blocked", lockTimeoutMs: 20 }), StorageError);
     await slow;
     assert.equal(failures.length, 2);

@@ -1,0 +1,55 @@
+// The active view: which group or virtual view the workspace shows. Kept per tab, remembered in uiState (`last.view`) so a
+// reload comes back to the same view, and corrected when the group behind it disappears (deleted here or in another tab).
+import { EVENTS } from "./constants.js";
+import { eventBus } from "./event-bus.js";
+import { groupViewKey, parseViewKey, viewExists, virtualViewKey } from "./views.js";
+
+// storage: StorageManager (groups); settings: SettingsManager (default group, uiState, virtual view names).
+export function createActiveView({ storage, settings, events = eventBus }) {
+    let key = null;
+
+    // The view to start with: the remembered one if it still exists, else the default group, else the first group, else All Items.
+    function fallback() {
+        const groups = storage.getGroups();
+        const defaultId = settings.get("defaultGroupId");
+        if (defaultId !== null && Object.hasOwn(groups, defaultId)) return groupViewKey(defaultId);
+        const first = Object.values(groups).sort((a, b) => a.sortOrder - b.sortOrder)[0];
+        return first ? groupViewKey(first.id) : virtualViewKey("all");
+    }
+    const remembered = settings.getUiState().last?.view;
+    key = viewExists(remembered, storage.getGroups()) ? remembered : fallback();
+
+    const api = {
+        key: () => key,
+        parsed: () => parseViewKey(key),
+        // The physical group of the view, or null in a virtual view (new items then go to the default group).
+        groupId: () => { const p = parseViewKey(key); return p?.type === "group" ? p.id : null; },
+        // The name shown for the view: the group's name, or the (customizable) name of the virtual view.
+        name: () => {
+            const p = parseViewKey(key);
+            if (p?.type === "group") return storage.getGroup(p.id)?.name ?? null;
+            return p ? settings.getVirtualView(p.name).name : null;
+        },
+        color: () => {
+            const p = parseViewKey(key);
+            if (p?.type === "group") return storage.getGroup(p.id)?.color ?? null;
+            return p ? settings.getVirtualView(p.name).color : null;
+        },
+        // Switches the view. Returns false for a view that does not exist.
+        set(next, { remember = true } = {}) {
+            if (!viewExists(next, storage.getGroups())) return false;
+            if (next === key) return true;
+            key = next;
+            if (remember) settings.setUiState({ last: { view: key, itemId: settings.getUiState().last?.itemId ?? null } });
+            const parsed = parseViewKey(key);
+            events.emit(EVENTS.VIEW_CHANGED, { key, type: parsed.type });
+            if (parsed.type === "group") events.emit(EVENTS.GROUP_SELECTED, { id: parsed.id });
+            return true;
+        }
+    };
+
+    // The group of the active view was deleted: go to a view that exists.
+    const check = () => { if (!viewExists(key, storage.getGroups())) api.set(fallback()); };
+    for (const name of [EVENTS.GROUP_DELETED, EVENTS.STORAGE_SYNCED, EVENTS.UNDO_PERFORMED]) events.on(name, check);
+    return api;
+}
