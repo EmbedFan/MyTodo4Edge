@@ -1,0 +1,13 @@
+{
+  "checkedAt": "2026-11-25T16:34:50.923Z",
+  "staticFindings": [],
+  "started": true,
+  "itemsBefore": 179,
+  "itemsAfterCreate": 180,
+  "itemsAfterReload": 180,
+  "errorBanner": false,
+  "requests": 216,
+  "requestsOutsideTheExtension": [],
+  "failedLoads": [],
+  "findings": 0
+}

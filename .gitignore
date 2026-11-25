@@ -1,1 +1,4 @@
 .mcp.json
+
+# Build output of tools/package.mjs
+dist/

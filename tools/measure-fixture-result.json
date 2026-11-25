@@ -1,0 +1,62 @@
+{
+  "items": 1000,
+  "megabytes": 2.12,
+  "runs": 7,
+  "rawSetUnchangedValue": {
+    "median": 93,
+    "max": 369.6
+  },
+  "rawSetChangedValue": {
+    "median": 212.9,
+    "max": 390
+  },
+  "firstLoad": {
+    "median": 114.8,
+    "max": 146.8
+  },
+  "editOneItem": {
+    "median": 418.4,
+    "max": 429.2
+  },
+  "editOneItemWithoutListener": {
+    "median": 430.3,
+    "max": 443.7
+  },
+  "editBreakdown": {
+    "totalMedian": 405.9,
+    "setAvgPerEdit": 401.3,
+    "getAvgPerEdit": 0.8
+  },
+  "workingTodosClone": {
+    "median": 14.3,
+    "max": 20
+  },
+  "undoOneStep": {
+    "median": 399.6,
+    "max": 423.2
+  },
+  "integrityCheckForced": {
+    "median": 27.7,
+    "max": 192.4
+  },
+  "findProblemsAll": {
+    "median": 3.7,
+    "max": 4.6
+  },
+  "deleteManyAndUndo": {
+    "median": 1037.9,
+    "max": 1124.4
+  },
+  "searchPrefixAllFields": {
+    "median": 73.2,
+    "max": 82.9
+  },
+  "normalizeAllTitlesAndComments": {
+    "median": 73.7,
+    "max": 85.5
+  },
+  "frameAfterWork": 2.3,
+  "storageBytesInUse": 2235343,
+  "edge": "Edg/158.0.4370.33",
+  "measuredAt": "2026-11-24T20:04:50.097Z"
+}

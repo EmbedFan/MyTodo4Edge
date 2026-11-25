@@ -1,0 +1,4 @@
+.privacy { max-width: 640px; margin: 32px auto; padding: 0 16px; line-height: 1.6; }
+.privacy h1 { font-size: 1.5rem; margin-bottom: 12px; }
+.privacy li { margin: 8px 0; }
+.privacy a { color: var(--accent); }

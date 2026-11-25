@@ -1,0 +1,1310 @@
+{
+  "checkedAt": "2026-11-25T16:51:18.428Z",
+  "gaps": {
+    "missingInTable": [],
+    "noTag": [],
+    "noTest": [],
+    "noChecklist": [],
+    "noResultsTable": []
+  },
+  "rows": [
+    {
+      "id": "AC-01",
+      "name": "Create TODO",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "item-list.test.js",
+        "todo-manager.test.js"
+      ],
+      "checklistSections": [
+        "2.1 Minimal item list and New TODO"
+      ]
+    },
+    {
+      "id": "AC-02",
+      "name": "Edit TODO",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "todo-manager.test.js"
+      ],
+      "checklistSections": []
+    },
+    {
+      "id": "AC-03",
+      "name": "Delete TODO",
+      "tags": [
+        "todo-tests",
+        "relationship-tests"
+      ],
+      "suites": [
+        "delete.test.js"
+      ],
+      "checklistSections": [
+        "2.6 Delete with confirmation"
+      ]
+    },
+    {
+      "id": "AC-04",
+      "name": "Duplicate TODO",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "duplicate.test.js"
+      ],
+      "checklistSections": [
+        "2.9 Duplicate and Duplicate…"
+      ]
+    },
+    {
+      "id": "AC-05",
+      "name": "Change state",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "done-cascade.test.js",
+        "todo-manager.test.js"
+      ],
+      "checklistSections": [
+        "2.8 Done cascade"
+      ]
+    },
+    {
+      "id": "AC-06",
+      "name": "Change priority",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "todo-manager.test.js"
+      ],
+      "checklistSections": []
+    },
+    {
+      "id": "AC-07",
+      "name": "Change color",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "color-picker.test.js"
+      ],
+      "checklistSections": [
+        "2.4 Color picker and default color"
+      ]
+    },
+    {
+      "id": "AC-08",
+      "name": "Add URL",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "url-list.test.js"
+      ],
+      "checklistSections": [
+        "2.3 URL list"
+      ]
+    },
+    {
+      "id": "AC-09",
+      "name": "Link TODOs",
+      "tags": [
+        "relationship-tests"
+      ],
+      "suites": [
+        "editor-relations.test.js",
+        "relationship-manager.test.js"
+      ],
+      "checklistSections": [
+        "5.2 Links between items",
+        "5.3 Editor sections: Subitems, Parent, Linked items"
+      ]
+    },
+    {
+      "id": "AC-10",
+      "name": "Unlink TODOs",
+      "tags": [
+        "relationship-tests"
+      ],
+      "suites": [
+        "relationship-manager.test.js"
+      ],
+      "checklistSections": [
+        "5.2 Links between items"
+      ]
+    },
+    {
+      "id": "AC-11",
+      "name": "Create subitem",
+      "tags": [
+        "relationship-tests"
+      ],
+      "suites": [
+        "editor-relations.test.js",
+        "relationship-manager.test.js"
+      ],
+      "checklistSections": [
+        "5.1 Parent-child operations",
+        "5.3 Editor sections: Subitems, Parent, Linked items"
+      ]
+    },
+    {
+      "id": "AC-12",
+      "name": "Prevent cycles",
+      "tags": [
+        "relationship-tests",
+        "manual"
+      ],
+      "suites": [
+        "drag-drop.test.js",
+        "drop-editor.test.js",
+        "drop-menu.test.js",
+        "drop-reasons.test.js",
+        "drop-rules.test.js",
+        "editor-relations.test.js",
+        "relationship-manager.test.js",
+        "relationship.test.js"
+      ],
+      "checklistSections": [
+        "5.1 Parent-child operations",
+        "6.1 Drag-and-drop base",
+        "6.7 Invalid-drop reasons"
+      ]
+    },
+    {
+      "id": "AC-13",
+      "name": "Create group",
+      "tags": [
+        "todo-tests",
+        "manual"
+      ],
+      "suites": [
+        "group-manager.test.js",
+        "sidebar.test.js"
+      ],
+      "checklistSections": [
+        "3.1 GroupManager",
+        "3.2 Sidebar"
+      ]
+    },
+    {
+      "id": "AC-14",
+      "name": "Rename group",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "group-manager.test.js",
+        "sidebar.test.js"
+      ],
+      "checklistSections": [
+        "3.1 GroupManager",
+        "3.2 Sidebar"
+      ]
+    },
+    {
+      "id": "AC-15",
+      "name": "Change group color",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "sidebar.test.js",
+        "view-colors.test.js"
+      ],
+      "checklistSections": [
+        "3.4 Group colors and virtual view customization"
+      ]
+    },
+    {
+      "id": "AC-16",
+      "name": "Collapse sidebar",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "sidebar.test.js"
+      ],
+      "checklistSections": [
+        "3.2 Sidebar"
+      ]
+    },
+    {
+      "id": "AC-17",
+      "name": "Move between groups",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "move.test.js"
+      ],
+      "checklistSections": [
+        "3.3 Move to group"
+      ]
+    },
+    {
+      "id": "AC-18",
+      "name": "Table view",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "table.test.js"
+      ],
+      "checklistSections": [
+        "4.1 Table view"
+      ]
+    },
+    {
+      "id": "AC-19",
+      "name": "Tile view",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "tiles.test.js"
+      ],
+      "checklistSections": [
+        "4.2 Tile view"
+      ]
+    },
+    {
+      "id": "AC-20",
+      "name": "Left click",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "preview.test.js"
+      ],
+      "checklistSections": [
+        "4.5 Preview and left-click"
+      ]
+    },
+    {
+      "id": "AC-21",
+      "name": "Right click",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "preview.test.js"
+      ],
+      "checklistSections": [
+        "4.5 Preview and left-click"
+      ]
+    },
+    {
+      "id": "AC-22",
+      "name": "Related-items panel",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "related-items.test.js"
+      ],
+      "checklistSections": [
+        "5.5 Related-items panel"
+      ]
+    },
+    {
+      "id": "AC-23",
+      "name": "Drag to group",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "drop-group-order.test.js",
+        "drop-group.test.js",
+        "drop-rules.test.js"
+      ],
+      "checklistSections": [
+        "6.2 Drop on a group",
+        "6.6 Reorder groups by dragging"
+      ]
+    },
+    {
+      "id": "AC-24",
+      "name": "Drag to TODO link zone",
+      "tags": [
+        "manual",
+        "relationship-tests"
+      ],
+      "suites": [
+        "drop-menu.test.js",
+        "drop-rules.test.js"
+      ],
+      "checklistSections": [
+        "6.3 Drop menu on items and panel rows"
+      ]
+    },
+    {
+      "id": "AC-25",
+      "name": "Drag to subitem zone",
+      "tags": [
+        "manual",
+        "relationship-tests"
+      ],
+      "suites": [
+        "drop-editor.test.js",
+        "drop-menu.test.js",
+        "drop-reasons.test.js",
+        "drop-rules.test.js"
+      ],
+      "checklistSections": [
+        "6.3 Drop menu on items and panel rows",
+        "6.4 Editor drop zones",
+        "6.7 Invalid-drop reasons"
+      ]
+    },
+    {
+      "id": "AC-26",
+      "name": "Restart browser",
+      "tags": [
+        "manual",
+        "storage-tests"
+      ],
+      "suites": [
+        "storage-manager.test.js"
+      ],
+      "checklistSections": [
+        "1.8 StorageManager"
+      ]
+    },
+    {
+      "id": "AC-27",
+      "name": "Export",
+      "tags": [
+        "storage-tests"
+      ],
+      "suites": [
+        "export.test.js",
+        "import.test.js"
+      ],
+      "checklistSections": [
+        "3.7 Export"
+      ]
+    },
+    {
+      "id": "AC-28",
+      "name": "Import",
+      "tags": [
+        "storage-tests"
+      ],
+      "suites": [
+        "import.test.js"
+      ],
+      "checklistSections": [
+        "3.8 Import"
+      ]
+    },
+    {
+      "id": "AC-29",
+      "name": "No external dependencies",
+      "tags": [
+        "manual"
+      ],
+      "suites": [],
+      "checklistSections": [
+        "1.1 Manifest, icons, service worker",
+        "7.7 Packaging"
+      ]
+    },
+    {
+      "id": "AC-30",
+      "name": "Offline operation",
+      "tags": [
+        "manual"
+      ],
+      "suites": [],
+      "checklistSections": [
+        "7.4 Full functional test and offline run"
+      ]
+    },
+    {
+      "id": "AC-31",
+      "name": "Delete parent",
+      "tags": [
+        "relationship-tests",
+        "manual"
+      ],
+      "suites": [
+        "delete-parent.test.js"
+      ],
+      "checklistSections": [
+        "2.7 Delete-parent dialog"
+      ]
+    },
+    {
+      "id": "AC-32",
+      "name": "Delete group",
+      "tags": [
+        "todo-tests",
+        "manual"
+      ],
+      "suites": [
+        "group-manager.test.js",
+        "sidebar.test.js"
+      ],
+      "checklistSections": [
+        "3.1 GroupManager",
+        "3.2 Sidebar"
+      ]
+    },
+    {
+      "id": "AC-33",
+      "name": "Autosave",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "editor.test.js"
+      ],
+      "checklistSections": [
+        "2.5 Editor and autosave"
+      ]
+    },
+    {
+      "id": "AC-34",
+      "name": "Accessibility baseline",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "a11y.test.js",
+        "theme.test.js"
+      ],
+      "checklistSections": [
+        "1.3 Layout shell and theme tokens",
+        "1.14 Accessibility baseline",
+        "7.3 Accessibility verification"
+      ]
+    },
+    {
+      "id": "AC-35",
+      "name": "Import validation",
+      "tags": [
+        "storage-tests"
+      ],
+      "suites": [
+        "import-flow.test.js",
+        "import-result.test.js",
+        "import.test.js"
+      ],
+      "checklistSections": [
+        "3.8 Import",
+        "3.10 Import result dialog"
+      ]
+    },
+    {
+      "id": "AC-36",
+      "name": "Import failure after backup",
+      "tags": [
+        "storage-tests"
+      ],
+      "suites": [
+        "import-flow.test.js",
+        "import.test.js"
+      ],
+      "checklistSections": [
+        "3.8 Import"
+      ]
+    },
+    {
+      "id": "AC-37",
+      "name": "Import merge",
+      "tags": [
+        "storage-tests"
+      ],
+      "suites": [
+        "import.test.js"
+      ],
+      "checklistSections": [
+        "3.8 Import"
+      ]
+    },
+    {
+      "id": "AC-38",
+      "name": "Multi-tab sync",
+      "tags": [
+        "storage-tests"
+      ],
+      "suites": [
+        "storage-manager.test.js"
+      ],
+      "checklistSections": []
+    },
+    {
+      "id": "AC-39",
+      "name": "Done cascade",
+      "tags": [
+        "relationship-tests"
+      ],
+      "suites": [
+        "done-cascade.test.js"
+      ],
+      "checklistSections": [
+        "2.8 Done cascade"
+      ]
+    },
+    {
+      "id": "AC-40",
+      "name": "Depth limit",
+      "tags": [
+        "relationship-tests"
+      ],
+      "suites": [
+        "relationship-manager.test.js",
+        "relationship.test.js"
+      ],
+      "checklistSections": [
+        "5.1 Parent-child operations"
+      ]
+    },
+    {
+      "id": "AC-41",
+      "name": "Performance",
+      "tags": [
+        "manual",
+        "fixture"
+      ],
+      "suites": [
+        "fixture.test.js"
+      ],
+      "checklistSections": [
+        "1.15 1,000-item fixture generator",
+        "7.2 Performance pass"
+      ]
+    },
+    {
+      "id": "AC-42",
+      "name": "Undo",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "phase2-undo.test.js",
+        "phase3-undo.test.js",
+        "phase5-undo.test.js",
+        "relationship-manager.test.js",
+        "undo-manager.test.js"
+      ],
+      "checklistSections": [
+        "1.12 Undo engine",
+        "2.13 Undo for Phase 2 operations",
+        "3.13 Undo for Phase 3 operations",
+        "5.7 Undo for Phase 5 operations"
+      ]
+    },
+    {
+      "id": "AC-43",
+      "name": "Virtual views",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "settings-dialog.test.js",
+        "sidebar.test.js",
+        "view-colors.test.js"
+      ],
+      "checklistSections": [
+        "3.4 Group colors and virtual view customization"
+      ]
+    },
+    {
+      "id": "AC-44",
+      "name": "Group names",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "group-manager.test.js"
+      ],
+      "checklistSections": [
+        "3.1 GroupManager"
+      ]
+    },
+    {
+      "id": "AC-45",
+      "name": "Action menu",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "action-menu.test.js"
+      ],
+      "checklistSections": [
+        "4.6 Action menu"
+      ]
+    },
+    {
+      "id": "AC-46",
+      "name": "Search",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "search.test.js"
+      ],
+      "checklistSections": [
+        "4.4 Filters and search"
+      ]
+    },
+    {
+      "id": "AC-47",
+      "name": "Subitem group move",
+      "tags": [
+        "relationship-tests"
+      ],
+      "suites": [
+        "move.test.js",
+        "relationship.test.js"
+      ],
+      "checklistSections": [
+        "3.3 Move to group"
+      ]
+    },
+    {
+      "id": "AC-48",
+      "name": "Conflict in another tab",
+      "tags": [
+        "storage-tests"
+      ],
+      "suites": [
+        "conflict.test.js"
+      ],
+      "checklistSections": [
+        "2.10 Conflict handling between tabs"
+      ]
+    },
+    {
+      "id": "AC-49",
+      "name": "Failed write",
+      "tags": [
+        "storage-tests"
+      ],
+      "suites": [
+        "storage-manager.test.js",
+        "toast.test.js"
+      ],
+      "checklistSections": [
+        "1.13 Toast, banners and live regions"
+      ]
+    },
+    {
+      "id": "AC-50",
+      "name": "File URLs",
+      "tags": [
+        "todo-tests",
+        "manual"
+      ],
+      "suites": [
+        "url-list.test.js"
+      ],
+      "checklistSections": [
+        "2.3 URL list"
+      ]
+    },
+    {
+      "id": "AC-51",
+      "name": "Import preview and report",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "import-result.test.js"
+      ],
+      "checklistSections": [
+        "7.1 Import report dialog"
+      ]
+    },
+    {
+      "id": "AC-52",
+      "name": "Settings dialog",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "settings-dialog.test.js",
+        "settings-manager.test.js"
+      ],
+      "checklistSections": [
+        "1.9 SettingsManager and uiState",
+        "3.5 Settings dialog"
+      ]
+    },
+    {
+      "id": "AC-53",
+      "name": "Themes",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "theme-override.test.js",
+        "theme.test.js"
+      ],
+      "checklistSections": [
+        "1.3 Layout shell and theme tokens",
+        "3.6 Theme override",
+        "7.3 Accessibility verification"
+      ]
+    },
+    {
+      "id": "AC-54",
+      "name": "Empty states",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "empty-states.test.js"
+      ],
+      "checklistSections": [
+        "4.8 Empty states, minimum layout, status bar"
+      ]
+    },
+    {
+      "id": "AC-55",
+      "name": "Action menu access",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "action-menu.test.js"
+      ],
+      "checklistSections": [
+        "4.6 Action menu"
+      ]
+    },
+    {
+      "id": "AC-56",
+      "name": "Keyboard navigation",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "keyboard.test.js"
+      ],
+      "checklistSections": [
+        "7.3 Accessibility verification",
+        "4.9 Keyboard navigation"
+      ]
+    },
+    {
+      "id": "AC-57",
+      "name": "Restore before import",
+      "tags": [
+        "storage-tests"
+      ],
+      "suites": [
+        "import.test.js",
+        "restore.test.js"
+      ],
+      "checklistSections": [
+        "3.9 Restore before import"
+      ]
+    },
+    {
+      "id": "AC-58",
+      "name": "Recovery",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "recovery.test.js"
+      ],
+      "checklistSections": [
+        "2.11 Recovery entries"
+      ]
+    },
+    {
+      "id": "AC-59",
+      "name": "Release",
+      "tags": [
+        "manual"
+      ],
+      "suites": [],
+      "checklistSections": [
+        "7.7 Packaging"
+      ]
+    },
+    {
+      "id": "AC-60",
+      "name": "Default color",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "color-picker.test.js"
+      ],
+      "checklistSections": [
+        "2.4 Color picker and default color"
+      ]
+    },
+    {
+      "id": "AC-61",
+      "name": "Test safety",
+      "tags": [
+        "storage-tests"
+      ],
+      "suites": [
+        "storage-adapter.test.js"
+      ],
+      "checklistSections": []
+    },
+    {
+      "id": "AC-62",
+      "name": "Screen reader",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "toast.test.js"
+      ],
+      "checklistSections": [
+        "1.13 Toast, banners and live regions",
+        "7.3 Accessibility verification"
+      ]
+    },
+    {
+      "id": "AC-63",
+      "name": "Export file",
+      "tags": [
+        "storage-tests"
+      ],
+      "suites": [
+        "export.test.js"
+      ],
+      "checklistSections": [
+        "3.7 Export"
+      ]
+    },
+    {
+      "id": "AC-64",
+      "name": "Safe mode",
+      "tags": [
+        "storage-tests",
+        "manual"
+      ],
+      "suites": [
+        "restore.test.js",
+        "safe-mode.test.js",
+        "startup.test.js"
+      ],
+      "checklistSections": [
+        "1.10 Startup flow: first start, migration, integrity check",
+        "1.11 Safe-mode screen",
+        "3.9 Restore before import"
+      ]
+    },
+    {
+      "id": "AC-65",
+      "name": "First start",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "hint-strip.test.js",
+        "startup.test.js"
+      ],
+      "checklistSections": [
+        "1.10 Startup flow: first start, migration, integrity check",
+        "1.17 First-start hint strip"
+      ]
+    },
+    {
+      "id": "AC-66",
+      "name": "New item visible",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "item-list.test.js"
+      ],
+      "checklistSections": [
+        "2.1 Minimal item list and New TODO"
+      ]
+    },
+    {
+      "id": "AC-67",
+      "name": "Own-write guard",
+      "tags": [
+        "storage-tests"
+      ],
+      "suites": [
+        "storage-manager.test.js"
+      ],
+      "checklistSections": []
+    },
+    {
+      "id": "AC-68",
+      "name": "Backup reminder",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "export-reminder.test.js"
+      ],
+      "checklistSections": [
+        "3.11 Export reminder"
+      ]
+    },
+    {
+      "id": "AC-69",
+      "name": "Flush before operations",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "duplicate.test.js",
+        "editor.test.js",
+        "export.test.js",
+        "import-flow.test.js",
+        "move.test.js"
+      ],
+      "checklistSections": [
+        "2.5 Editor and autosave"
+      ]
+    },
+    {
+      "id": "AC-70",
+      "name": "Phase rule",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "phase2-undo.test.js",
+        "phase3-undo.test.js",
+        "phase5-undo.test.js"
+      ],
+      "checklistSections": [
+        "2.13 Undo for Phase 2 operations",
+        "7.4 Full functional test and offline run",
+        "3.13 Undo for Phase 3 operations"
+      ]
+    },
+    {
+      "id": "AC-71",
+      "name": "Compatibility table",
+      "tags": [
+        "manual"
+      ],
+      "suites": [],
+      "checklistSections": [
+        "1.2 Compatibility check",
+        "7.5 Edge compatibility test"
+      ]
+    },
+    {
+      "id": "AC-72",
+      "name": "Writes only through `tx`",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "storage-manager.test.js"
+      ],
+      "checklistSections": []
+    },
+    {
+      "id": "AC-73",
+      "name": "Manual checklist",
+      "tags": [
+        "manual"
+      ],
+      "suites": [],
+      "checklistSections": [
+        "7.4 Full functional test and offline run"
+      ]
+    },
+    {
+      "id": "AC-74",
+      "name": "Title length",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "duplicate.test.js",
+        "models.test.js"
+      ],
+      "checklistSections": [
+        "2.9 Duplicate and Duplicate…"
+      ]
+    },
+    {
+      "id": "AC-75",
+      "name": "Store text",
+      "tags": [
+        "manual"
+      ],
+      "suites": [],
+      "checklistSections": [
+        "7.6 Store text and screenshots"
+      ]
+    },
+    {
+      "id": "AC-76",
+      "name": "Text normalisation",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "group-manager.test.js",
+        "utils.test.js"
+      ],
+      "checklistSections": [
+        "1.4 Core utilities and i18n",
+        "3.1 GroupManager"
+      ]
+    },
+    {
+      "id": "AC-77",
+      "name": "Moved items",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "move.test.js"
+      ],
+      "checklistSections": [
+        "3.3 Move to group"
+      ]
+    },
+    {
+      "id": "AC-78",
+      "name": "UI state",
+      "tags": [
+        "storage-tests"
+      ],
+      "suites": [
+        "settings-manager.test.js",
+        "table.test.js",
+        "view-prefs.test.js"
+      ],
+      "checklistSections": [
+        "1.9 SettingsManager and uiState",
+        "4.7 View preferences"
+      ]
+    },
+    {
+      "id": "AC-79",
+      "name": "Following links",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "navigation.test.js",
+        "revalidation.test.js"
+      ],
+      "checklistSections": [
+        "4.10 Open and reload, breadcrumb, Back/Forward",
+        "5.6 Link following and view revalidation"
+      ]
+    },
+    {
+      "id": "AC-80",
+      "name": "Relationship information",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "preview.test.js"
+      ],
+      "checklistSections": [
+        "4.5 Preview and left-click"
+      ]
+    },
+    {
+      "id": "AC-81",
+      "name": "Item picker",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "item-picker.test.js"
+      ],
+      "checklistSections": [
+        "5.4 Item picker"
+      ]
+    },
+    {
+      "id": "AC-82",
+      "name": "Color picker",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "color-picker.test.js"
+      ],
+      "checklistSections": [
+        "2.4 Color picker and default color"
+      ]
+    },
+    {
+      "id": "AC-83",
+      "name": "Open and reload",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "navigation.test.js"
+      ],
+      "checklistSections": [
+        "4.10 Open and reload, breadcrumb, Back/Forward"
+      ]
+    },
+    {
+      "id": "AC-84",
+      "name": "Subitem counts",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "empty-states.test.js",
+        "search.test.js",
+        "table.test.js"
+      ],
+      "checklistSections": [
+        "4.3 Nested tree"
+      ]
+    },
+    {
+      "id": "AC-85",
+      "name": "Long titles and paths",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "navigation.test.js",
+        "table.test.js"
+      ],
+      "checklistSections": [
+        "4.10 Open and reload, breadcrumb, Back/Forward"
+      ]
+    },
+    {
+      "id": "AC-86",
+      "name": "Tab title",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "tab-title.test.js"
+      ],
+      "checklistSections": [
+        "2.12 Browser tab title"
+      ]
+    },
+    {
+      "id": "AC-87",
+      "name": "Extension update",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "error-handler.test.js"
+      ],
+      "checklistSections": [
+        "1.16 Error handler and extension-update banner"
+      ]
+    },
+    {
+      "id": "AC-88",
+      "name": "Unexpected error",
+      "tags": [
+        "todo-tests",
+        "manual"
+      ],
+      "suites": [
+        "error-handler.test.js"
+      ],
+      "checklistSections": [
+        "1.16 Error handler and extension-update banner"
+      ]
+    },
+    {
+      "id": "AC-89",
+      "name": "About and diagnostics",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "about.test.js"
+      ],
+      "checklistSections": [
+        "3.12 About, diagnostics, shortcuts cheat sheet, privacy page"
+      ]
+    },
+    {
+      "id": "AC-90",
+      "name": "Recovery timing",
+      "tags": [
+        "storage-tests"
+      ],
+      "suites": [
+        "recovery.test.js"
+      ],
+      "checklistSections": [
+        "2.11 Recovery entries"
+      ]
+    },
+    {
+      "id": "AC-91",
+      "name": "Relationship rules",
+      "tags": [
+        "relationship-tests"
+      ],
+      "suites": [
+        "relationship.test.js",
+        "startup.test.js"
+      ],
+      "checklistSections": []
+    },
+    {
+      "id": "AC-92",
+      "name": "Tree drop",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "drop-reorder.test.js",
+        "drop-rules.test.js",
+        "relationship-manager.test.js"
+      ],
+      "checklistSections": [
+        "6.5 Reorder items by dragging"
+      ]
+    },
+    {
+      "id": "AC-93",
+      "name": "Duplicate dialog",
+      "tags": [
+        "todo-tests"
+      ],
+      "suites": [
+        "duplicate.test.js"
+      ],
+      "checklistSections": [
+        "2.9 Duplicate and Duplicate…"
+      ]
+    },
+    {
+      "id": "AC-94",
+      "name": "Related-items panel",
+      "tags": [
+        "manual"
+      ],
+      "suites": [
+        "related-items.test.js"
+      ],
+      "checklistSections": [
+        "5.5 Related-items panel"
+      ]
+    }
+  ]
+}
