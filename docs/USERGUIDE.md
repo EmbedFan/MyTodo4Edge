@@ -99,10 +99,46 @@ If the item has subitems, a dialog asks what should happen to them: **Detach** (
 ### Work with groups
 
 - Press **+ Add Group** at the bottom of the sidebar and type a name. `Enter` saves, `Esc` cancels.
-- Right-click a group (or focus it and press `Shift` + `F10`, or the menu key) for **Rename Group**, **Change Color**, **Add Group**, **Move Up**, **Move Down** and **Delete Group**. `F2` renames the focused group.
+- Right-click a group (or focus it and press `Shift` + `F10`, or the menu key) for **Rename Group**, **Change Color**, **Group properties…**, **Add Group**, **Move Up**, **Move Down** and **Delete Group**. `F2` renames the focused group.
 - A group name can have up to 64 characters. Two groups cannot have the same name, even in different letter case or with and without accents.
-- Deleting a group asks where its items should go. The last remaining group cannot be deleted.
+- Deleting a group asks where its items should go. The last remaining group that holds items cannot be deleted.
 - Every group can have a color, shown in the sidebar.
+
+### Overview groups
+
+An overview group collects marked pieces of text from the comments of your items and shows them in one place, for example everything you noted for "Yesterday".
+
+**Make an overview**
+
+1. Press **+ Add Group** and give the group a name. The name is also the **key** that is searched for.
+2. Right-click the group, choose **Group properties…**, check **Is Overview** and press **OK**.
+
+Only an empty group can become an overview, at least one normal group must remain, and the name cannot contain `=`. If it was your default group for new items, another group takes over that role. You can have as many overviews as you like.
+
+**Mark text in a comment**
+
+Open an item, press **Insert KEY block** under the comment field and choose the overview. A block of three lines is added at the end of the comment:
+
+- `==KEY:Yesterday==` opens the block, with the name of the overview.
+- `Overview text here.` is a placeholder: replace it with your own text, on one or more lines, or leave it empty.
+- `==` closes the block. Without it the block runs to the end of the comment.
+
+You can also type these lines yourself. Each marker stands on its own line. Upper and lower case matter: `==KEY:yesterday==` does not belong to the overview "Yesterday". One comment can hold blocks for several overviews.
+
+**Read an overview**
+
+- Click the overview in the sidebar. Each matching item appears with its title, state and priority, and the text of its block below.
+- The oldest item comes first. A matching subitem is shown inside its matching parent.
+- The view is read-only, and **+ New TODO** is off while it is shown. Click a title to open the item in its own group.
+- Search and filters work inside an overview. A search in **All groups** shows the usual result list.
+
+**Rename or delete an overview**
+
+- Renaming changes the key. Blocks that already use the old name are not rewritten and are no longer collected; the dialog warns you about this.
+- Deleting an overview removes only the group. No item is changed, and **Undo** brings it back.
+- An overview holds no items of its own, so you cannot move or drag an item into it.
+
+An older version of the application, without overview groups, cannot import a backup made by this one.
 
 ### The four views
 
