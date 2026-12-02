@@ -86,7 +86,7 @@ try {
             todoId: todo.id, groupId: group.id, revision: manager.getRevision(), code, keys: Object.keys(stored).sort(), history: stored.undoHistory.map((e) => e.label) });
     `));
     check("AC-65: the app's first start created the Inbox group, schema version and settings, and no sample data",
-        first.empty === false && JSON.stringify(first.firstStart.groups) === JSON.stringify(["Inbox"]) && first.firstStart.todos === 0 && first.firstStart.schemaVersion === 1
+        first.empty === false && JSON.stringify(first.firstStart.groups) === JSON.stringify(["Inbox"]) && first.firstStart.todos === 0 && first.firstStart.schemaVersion === 2
         && first.firstStart.defaultGroupOk === true && first.firstStart.hints === false && first.firstStart.undo === 0, JSON.stringify(first.firstStart));
     check("two transactions each wrote one revision", first.revision === first.startRevision + 2, `revision ${first.startRevision} -> ${first.revision}`);
     check("a refused change is a VALIDATION error", first.code === "VALIDATION", first.code);

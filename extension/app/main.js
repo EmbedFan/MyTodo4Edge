@@ -19,6 +19,7 @@ import { createBreadcrumb } from "./components/breadcrumb.js";
 import { createLocationSync } from "./components/location-sync.js";
 import { createHistoryNav } from "./components/history-nav.js";
 import { groupViewKey } from "./core/views.js";
+import { createOverviewView } from "./components/overview-view.js";
 import { createStatusCounts } from "./components/status-counts.js";
 import { createItemPicker } from "./components/item-picker.js";
 import { createEditorRelations } from "./components/editor-relations.js";
@@ -113,6 +114,7 @@ function mountItems() {
     drops.stripTarget(document.getElementById("area-sidebar"), () => document.getElementById("app-body").dataset.sidebar === "collapsed");
     const tableHost = document.createElement("div");
     const tilesHost = document.createElement("div");
+    tableHost.className = tilesHost.className = "view-host";
     workspace.append(tableHost, tilesHost);
     let list = null;
     let duplicateFlow = null;
@@ -135,6 +137,19 @@ function mountItems() {
     createEmptyState({ host: workspace, find, pipeline, events: eventBus, onNew: () => document.getElementById("new-todo").click(), focusSearch: () => document.getElementById("search").focus() });
     statusView = createStatusCounts({ element: document.getElementById("status-counts"), pipeline, settings, activeView, events: eventBus });
     list = createWorkspaceViews({ table, tiles, tableHost, tilesHost, viewLayout, events: eventBus });
+    // An overview group shows the KEY blocks instead of the table or tiles; a header jumps to the item in its own group.
+    const openFromOverview = (id) => {
+        const todo = storage.getTodo(id);
+        if (!todo) return;
+        activeView.set(groupViewKey(todo.groupId));
+        const expanded = new Set(viewLayout.get().expanded);                       // a subitem must be visible in the tree
+        const all = storage.getAllTodos();
+        for (let parent = all[todo.parentId], seen = new Set(); parent && !seen.has(parent.id); parent = all[parent.parentId]) { seen.add(parent.id); expanded.add(parent.id); }
+        viewLayout.patch({ expanded });
+        sync.follow(id);
+        list.focusItem(id);
+    };
+    createOverviewView({ host: workspace, storage, activeView, find, pipeline, events: eventBus, onOpen: openFromOverview, newButton: document.getElementById("new-todo") });
     createSidebar({ dropHooks: { entry: (item, key) => { drops.sidebarTarget(item, key); drops.groupSource(item, key); } }, host: document.getElementById("area-sidebar"), appBody: document.getElementById("app-body"), storage, settings, groups, activeView, events: eventBus, undo, notifier });
     let tabTitle = null;
     let moveFlow = null;
@@ -157,6 +172,8 @@ function mountItems() {
     for (const name of [EVENTS.TODO_CREATED, EVENTS.TODO_UPDATED, EVENTS.TODO_DELETED, EVENTS.STORAGE_SYNCED, EVENTS.UNDO_PERFORMED]) eventBus.on(name, renderStatus);
 
     bindNewTodo({ button: document.getElementById("new-todo"), todos, list, storage, notifier, activeGroupId: () => activeView.groupId() });
+    // bindNewTodo enables the button; in an overview it stays off.
+    if (workspace.dataset.overview === "true") document.getElementById("new-todo").disabled = true;
     // Unsaved text that a conflict or a failed save left behind is offered once the list is there (AC-58).
     const gear = document.getElementById("settings");
     gear.disabled = false;

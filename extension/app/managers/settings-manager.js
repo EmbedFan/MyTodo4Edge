@@ -3,6 +3,7 @@
 import { EVENTS, LIMITS, PRIORITY_LIST } from "../core/constants.js";
 import { eventBus } from "../core/event-bus.js";
 import { t } from "../utils/i18n.js";
+import { isNormalGroupId, normalGroups } from "../models/group-model.js";
 import { cleanGroupName, isValidColor } from "../utils/validation.js";
 
 export const VIEW_KEYS = Object.freeze(["all", "opened", "new", "done"]);
@@ -120,7 +121,7 @@ export class SettingsManager {
             for (const [key, input] of Object.entries(patch)) {
                 const check = key === "virtualViews" ? this.#checkVirtualViews(input) : validateSetting(key, input);
                 if (!check.ok) { refusal = { ...check, key }; return; }
-                if (key === "defaultGroupId" && check.value !== null && !tx.getGroup(check.value)) { refusal = { ok: false, errorKey: "settingsGroupUnknown", key }; return; }
+                if (key === "defaultGroupId" && check.value !== null && !isNormalGroupId(tx.workingGroups(), check.value)) { refusal = { ok: false, errorKey: "settingsGroupUnknown", key }; return; }
                 writes.push([key, check.value]);
             }
             for (const [key, value] of writes) this.#apply(tx, key, value);
@@ -167,8 +168,7 @@ export class SettingsManager {
     }
 
     #firstGroupId() {
-        const groups = Object.values(this.#storage.getGroups()).sort((a, b) => a.sortOrder - b.sortOrder);
-        return groups[0]?.id ?? null;
+        return normalGroups(this.#storage.getGroups())[0]?.id ?? null;
     }
 
     #checkVirtualViews(input) {

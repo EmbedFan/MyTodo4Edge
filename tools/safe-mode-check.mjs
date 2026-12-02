@@ -52,7 +52,7 @@ try {
     const waitUntil = (expression, ms = 8000) => waitFor(async () => (await evaluate(expression)) === true, ms);
 
     // 1. The first start happened; put data in, then damage it.
-    await waitUntil(`(async () => { const s = await chrome.storage.local.get("schemaVersion"); return s.schemaVersion === 1; })()`);
+    await waitUntil(`(async () => { const s = await chrome.storage.local.get("schemaVersion"); return s.schemaVersion === 2; })()`);
     await evaluate(`(async () => {
         const g = await chrome.storage.local.get(["groups", "meta"]);
         const groupId = Object.keys(g.groups)[0];

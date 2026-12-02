@@ -49,7 +49,7 @@ export function generateFixture({ seed = 1, items = 1000, groups: groupCount = 8
     const groupList = [];
     for (let i = 0; i < Math.min(groupCount, GROUP_NAMES.length); i++) {
         const stamp = iso(BASE_TIME + i * 1000);
-        const group = { id: uuid(), name: GROUP_NAMES[i], color: i % 3 === 0 ? null : COLORS[i % COLORS.length], createdAt: stamp, modifiedAt: stamp, sortOrder: (i + 1) * 1024 };
+        const group = { id: uuid(), name: GROUP_NAMES[i], color: i % 3 === 0 ? null : COLORS[i % COLORS.length], createdAt: stamp, modifiedAt: stamp, sortOrder: (i + 1) * 1024, isOverview: false };
         groups[group.id] = group;
         groupList.push(group);
     }
@@ -138,7 +138,7 @@ export function generateFixture({ seed = 1, items = 1000, groups: groupCount = 8
     }
 
     const settings = { ...defaultSettings(), defaultGroupId: groupList[0].id };
-    return { schemaVersion: 1, todos, groups, settings };
+    return { schemaVersion: 2, todos, groups, settings };
 }
 
 // The same data as it sits in storage (adds meta, an empty undo history and an empty uiState), for MemoryStorageAdapter.

@@ -9,6 +9,7 @@ import { EVENTS, LIMITS, PRIORITY_LIST, STATE_LIST } from "../core/constants.js"
 import { eventBus } from "../core/event-bus.js";
 import { childrenOf, closedByParentOf, depthOf, deleteItem, descendantsOf, moveSubtreeToGroup, setState, CHILD_MODES } from "../core/relationship-rules.js";
 import { duplicateItem } from "../core/duplicate.js";
+import { isNormalGroupId, normalGroups } from "../models/group-model.js";
 import { createTodo } from "../models/todo-model.js";
 import { nowIso } from "../utils/date-utils.js";
 import { newId } from "../utils/id-utils.js";
@@ -69,10 +70,10 @@ export class TodoManager {
     // The group a new item goes to: the given physical group, otherwise the default group, otherwise the first group.
     resolveGroupId(preferredGroupId = null) {
         const groups = this.#storage.getGroups();
-        if (preferredGroupId !== null && Object.hasOwn(groups, preferredGroupId)) return preferredGroupId;
+        if (isNormalGroupId(groups, preferredGroupId)) return preferredGroupId;
         const defaultId = this.#settings.get("defaultGroupId");
-        if (defaultId !== null && Object.hasOwn(groups, defaultId)) return defaultId;
-        return Object.values(groups).sort((a, b) => a.sortOrder - b.sortOrder)[0]?.id ?? null;
+        if (isNormalGroupId(groups, defaultId)) return defaultId;
+        return normalGroups(groups)[0]?.id ?? null;
     }
 
     // ---------------------------------------------------------------- creating
@@ -97,6 +98,8 @@ export class TodoManager {
         const now = this.#now();
         let todo = null;
         await this.#storage.transaction((tx) => {
+            // Re-check inside the lock: another tab may have made the group an overview group.
+            if (!isNormalGroupId(tx.workingGroups(), targetGroup)) return;
             const siblings = Object.values(tx.workingTodos()).filter((item) => item.groupId === targetGroup && item.parentId === parentId);
             const sortOrder = siblings.reduce((max, item) => Math.max(max, item.sortOrder), 0) + LIMITS.SORT_STEP;
             todo = createTodo({
@@ -113,6 +116,7 @@ export class TodoManager {
             tx.putTodo(todo, { touch: false });
         }, { label: t("undoLabelCreate", [fields.title ?? t("todoDefaultTitle")]) });
 
+        if (todo === null) return { ok: false, errorKey: "todoNoGroup" };
         this.#events.emit(EVENTS.TODO_CREATED, { id: todo.id, groupId: todo.groupId });
         return { ok: true, todo: this.#storage.getTodo(todo.id) };
     }
@@ -173,6 +177,7 @@ export class TodoManager {
         if (!group) return { ok: false, reason: "groupNotFound" };
         let outcome = null;
         await this.#storage.transaction((tx) => {
+            if (!isNormalGroupId(tx.workingGroups(), groupId)) { outcome = { ok: false, reason: "overviewTarget" }; return; }
             const working = tx.workingTodos();
             const result = moveSubtreeToGroup(working, id, groupId);
             if (!result.ok) { outcome = result; return; }
@@ -200,7 +205,7 @@ export class TodoManager {
         let sameId = true;
         await this.#storage.transaction((tx) => {
             sameId = tx.getTodo(snapshot.id) === null;
-            const groupId = tx.getGroup(snapshot.groupId) ? snapshot.groupId : this.resolveGroupId();
+            const groupId = isNormalGroupId(tx.workingGroups(), snapshot.groupId) ? snapshot.groupId : this.resolveGroupId();
             if (groupId === null) return;
             const siblings = Object.values(tx.workingTodos()).filter((item) => item.groupId === groupId && item.parentId === null);
             const sortOrder = siblings.reduce((max, item) => Math.max(max, item.sortOrder), 0) + LIMITS.SORT_STEP;

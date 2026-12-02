@@ -2,6 +2,7 @@
 // reload comes back to the same view, and corrected when the group behind it disappears (deleted here or in another tab).
 import { EVENTS } from "./constants.js";
 import { eventBus } from "./event-bus.js";
+import { normalGroups } from "../models/group-model.js";
 import { groupViewKey, parseViewKey, viewExists, virtualViewKey } from "./views.js";
 
 // storage: StorageManager (groups); settings: SettingsManager (default group, uiState, virtual view names).
@@ -13,7 +14,7 @@ export function createActiveView({ storage, settings, events = eventBus }) {
         const groups = storage.getGroups();
         const defaultId = settings.get("defaultGroupId");
         if (defaultId !== null && Object.hasOwn(groups, defaultId)) return groupViewKey(defaultId);
-        const first = Object.values(groups).sort((a, b) => a.sortOrder - b.sortOrder)[0];
+        const first = normalGroups(groups)[0];
         return first ? groupViewKey(first.id) : virtualViewKey("all");
     }
     const remembered = settings.getUiState().last?.view;
@@ -22,8 +23,8 @@ export function createActiveView({ storage, settings, events = eventBus }) {
     const api = {
         key: () => key,
         parsed: () => parseViewKey(key),
-        // The physical group of the view, or null in a virtual view (new items then go to the default group).
-        groupId: () => { const p = parseViewKey(key); return p?.type === "group" ? p.id : null; },
+        // The physical group of the view, or null in a virtual view or an overview (new items then go to the default group).
+        groupId: () => { const p = parseViewKey(key); return p?.type === "group" && storage.getGroup(p.id)?.isOverview !== true ? p.id : null; },
         // The name shown for the view: the group's name, or the (customizable) name of the virtual view.
         name: () => {
             const p = parseViewKey(key);

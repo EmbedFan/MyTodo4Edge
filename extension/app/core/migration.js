@@ -5,10 +5,19 @@
 //   MIGRATIONS[N] = (stored) => stored          stored = { schemaVersion, todos, groups, settings, ... }
 // StorageManager.rawTransaction runs the whole chain under the cross-tab lock and writes the result in one set.
 
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
-// { [fromVersion]: (stored) => stored }. Empty: version 1 is the first one.
-export const MIGRATIONS = Object.freeze({});
+const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+// Only well-formed groups are touched: damaged data stays as it is, for the structure check to find.
+const addIsOverview = (groups) => (!isPlainObject(groups) ? groups
+    : Object.fromEntries(Object.entries(groups).map(([id, group]) => [id, isPlainObject(group) ? { ...group, isOverview: group.isOverview === true } : group])));
+
+// { [fromVersion]: (stored) => stored }.
+export const MIGRATIONS = Object.freeze({
+    // 1 -> 2: groups get isOverview (overview groups).
+    1: (stored) => ({ ...stored, groups: addIsOverview(stored.groups) })
+});
 
 export class MigrationError extends Error {
     // code: "newer" (data written by a newer version), "missing" (data without a version), "failed" (a migration threw)

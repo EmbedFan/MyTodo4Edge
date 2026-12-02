@@ -13,12 +13,14 @@
 // and when the page is hidden with edits that could not be saved, the draft is kept in a recovery entry (feature 2.11).
 import { AUTOSAVE_STATES, createAutosaver } from "../core/autosaver.js";
 import { EVENTS, PRIORITY_LIST, STATE_LIST } from "../core/constants.js";
+import { appendKeyBlock } from "../core/key-blocks.js";
 import { deepEqual } from "../utils/object-utils.js";
 import { h, clear } from "../utils/dom-utils.js";
 import { t, tPlural } from "../utils/i18n.js";
 import { createColorPicker } from "./color-picker.js";
 import { openCompareDialog } from "./conflict-view.js";
 import { confirmDialog } from "./dialog-base.js";
+import { openKeyBlockDialog } from "./group-dialogs.js";
 import { createUrlList } from "./url-list.js";
 
 const stateLabel = (state) => t(`state${state[0].toUpperCase()}${state.slice(1)}`);
@@ -35,7 +37,8 @@ const fieldsOf = (todo) => ({ title: todo.title, comments: todo.comments, state:
 export function createEditor({
     host, appBody, todos, settings, events, groups = null, onMove = null,
     announce = () => {}, breadcrumb = null, relations = null, saveStatus = null, notifier = null, recovery = null, doc = document, win = window,
-    timers, confirmInvalid = askAboutInvalidDraft, compare = openCompareDialog, onDelete = null, onDuplicate = null, onChange = () => {}
+    timers, confirmInvalid = askAboutInvalidDraft, compare = openCompareDialog, onDelete = null, onDuplicate = null, onChange = () => {},
+    chooseOverview = openKeyBlockDialog
 }) {
     let currentId = null;
     let shown = null;                  // the stored item as the editor last showed or saved it
@@ -180,7 +183,7 @@ export function createEditor({
         let groupSelect = null;
         const fillGroups = () => {
             if (!groupSelect) return;
-            clear(groupSelect).append(...groups.list().map((g) => h("option", { value: g.id }, g.name)));
+            clear(groupSelect).append(...groups.normal().map((g) => h("option", { value: g.id }, g.name)));
             groupSelect.value = todos.get(currentId)?.groupId ?? "";
         };
         if (groups && onMove) {
@@ -202,6 +205,17 @@ export function createEditor({
         const comments = h("textarea", { id: "editor-comments", class: "editor-comments", rows: "6" });
         comments.value = todo.comments;
         comments.addEventListener("input", () => edited("comments", comments.value));
+
+        // "Insert KEY block": adds a block for the chosen overview group at the end of the comment (core/key-blocks.js).
+        const insertKey = groups ? h("button", { type: "button", class: "editor-keyblock", onclick: async (event) => {
+            const id = currentId;
+            const name = await chooseOverview({ overviews: groups.overviews(), opener: event.currentTarget });
+            if (name === null || currentId !== id || !comments.isConnected) return;       // cancelled, or another item meanwhile
+            comments.value = appendKeyBlock(comments.value, name, t("keyBlockPlaceholder"));
+            edited("comments", comments.value);
+            comments.focus();
+            announce(t("keyBlockInserted", [name]));
+        } }, t("keyBlockInsert")) : null;
 
         const colorHost = h("div", { class: "editor-color" });
         const picker = createColorPicker({ host: colorHost, onChange: (color) => edited("color", color) });
@@ -234,7 +248,7 @@ export function createEditor({
             h("div", { class: "editor-row" }, field(t("editorStateLabel"), [state, ...stateExtra], "editor-state"), field(t("editorPriorityLabel"), priority, "editor-priority")),
             groupField,
             h("div", { class: "editor-field" }, h("h3", { class: "section-title" }, t("colorSectionTitle")), colorHost),
-            field(t("editorCommentsLabel"), comments, "editor-comments"),
+            field(t("editorCommentsLabel"), [comments, insertKey], "editor-comments"),
             h("div", { class: "editor-field" }, urlHost),
             relations ? relations(todo) : null,
             actions);

@@ -10,17 +10,18 @@ import { countViews, groupViewKey, parseViewKey, virtualViewKey, VIRTUAL_VIEWS }
 import { h, clear } from "../utils/dom-utils.js";
 import { t, tPlural } from "../utils/i18n.js";
 import { closeContextMenu, openContextMenu } from "./context-menu.js";
-import { openColorDialog, openDeleteGroupDialog } from "./group-dialogs.js";
+import { confirmDialog } from "./dialog-base.js";
+import { openColorDialog, openDeleteGroupDialog, openGroupPropertiesDialog } from "./group-dialogs.js";
 
 const COUNT_EVENTS = [EVENTS.TODO_CREATED, EVENTS.TODO_UPDATED, EVENTS.TODO_DELETED, EVENTS.TODO_MOVED, EVENTS.GROUP_CREATED, EVENTS.GROUP_UPDATED,
     EVENTS.GROUP_DELETED, EVENTS.SETTINGS_CHANGED, EVENTS.STORAGE_SYNCED, EVENTS.UNDO_PERFORMED, EVENTS.VIEW_CHANGED];
 
 // host: the <nav>; appBody: the layout grid (gets data-sidebar); groups: GroupManager; settings: SettingsManager;
 // activeView: core/active-view; undo: UndoManager; notifier: { toast, undoToast, announce }; storage: StorageManager.
-// chooseTarget / chooseColor: the dialogs (tests replace them).
+// chooseTarget / chooseColor / editGroup / confirmDelete: the dialogs (tests replace them).
 export function createSidebar({
     host, appBody, storage, settings, groups, activeView, events, undo, notifier,
-    chooseTarget = openDeleteGroupDialog, chooseColor = openColorDialog, doc = document, dropHooks = null
+    chooseTarget = openDeleteGroupDialog, chooseColor = openColorDialog, editGroup = openGroupPropertiesDialog, confirmDelete = confirmDialog, doc = document, dropHooks = null
 }) {
     let renaming = null;                                   // the view key being renamed
     let collapsed = settings.getUiState().sidebarCollapsed === true;
@@ -46,7 +47,7 @@ export function createSidebar({
 
     const countText = ({ items, subitems }) => `${tPlural("itemCount", items)} (${tPlural("subitemCount", subitems)})`;
 
-    function entry({ key, name, color, counts, section }) {
+    function entry({ key, name, color, counts, section, overview = false }) {
         const selected = key === activeView.key();
         const label = h("span", { class: "sidebar-name" }, name);
         const item = h("button", {
@@ -54,8 +55,9 @@ export function createSidebar({
             dataset: { key, section }, title: countText(counts),
             onclick: () => activeView.set(key),
             oncontextmenu: (event) => { event.preventDefault(); openMenu(key, { x: event.clientX, y: event.clientY }, item); }
-        }, h("span", { class: "sidebar-count", "aria-hidden": "true" }, String(counts.items)), label);
-        item.setAttribute("aria-label", `${name}, ${countText(counts)}`);
+        }, h("span", { class: "sidebar-count", "aria-hidden": "true" }, String(counts.items)),
+            overview ? h("span", { class: "sidebar-overview-icon", "aria-hidden": "true" }, "☰") : null, label);
+        item.setAttribute("aria-label", overview ? `${name}, ${t("sidebarOverviewLabel")}, ${countText(counts)}` : `${name}, ${countText(counts)}`);
         if (color !== null) { item.style.backgroundColor = color; item.style.color = textColorFor(color); item.classList.add("has-color"); }
         if (key === renaming) return renameRow(key, name);
         const row = h("li", { role: "none" }, item);
@@ -65,14 +67,14 @@ export function createSidebar({
 
     function render() {
         const focusedKey = doc.activeElement?.closest?.(".sidebar-item")?.dataset.key ?? (host.contains(doc.activeElement) ? doc.activeElement?.dataset?.key : null);
-        const counts = countViews(storage.getAllTodos());
+        const counts = countViews(storage.getAllTodos(), storage.getGroups());
         const rows = [];
         for (const name of VIRTUAL_VIEWS) {
             const view = settings.getVirtualView(name);
             rows.push(entry({ key: virtualViewKey(name), name: view.name, color: view.color, counts: counts[name], section: "views" }));
         }
         for (const group of groups.list()) {
-            rows.push(entry({ key: groupViewKey(group.id), name: group.name, color: group.color, counts: counts.byGroup[group.id] ?? { items: 0, subitems: 0 }, section: "groups" }));
+            rows.push(entry({ key: groupViewKey(group.id), name: group.name, color: group.color, counts: counts.byGroup[group.id] ?? { items: 0, subitems: 0 }, section: "groups", overview: group.isOverview === true }));
         }
         clear(tree).append(...rows);
         // The tree has one Tab stop: the selected entry (or the first one when the selection is hidden).
@@ -83,7 +85,11 @@ export function createSidebar({
 
     // ---------------------------------------------------------------- rename in place
 
-    function startRename(key) { renaming = key; render(); const input = tree.querySelector(".sidebar-rename"); input?.focus(); input?.select(); }
+    // Renaming an overview group goes through the dialog, which warns that the key changes.
+    function startRename(key) {
+        const parsed = parseViewKey(key);
+        if (parsed.type === "group" && groups.get(parsed.id)?.isOverview === true) return openProperties(parsed.id, tree.querySelector(`.sidebar-item[data-key="${CSS.escape(key)}"]`));
+        renaming = key; render(); const input = tree.querySelector(".sidebar-rename"); input?.focus(); input?.select(); }
 
     function renameRow(key, name) {
         const input = h("input", { type: "text", class: "sidebar-rename", value: name, maxlength: "64", "aria-label": t("sidebarRenameLabel") });
@@ -122,6 +128,20 @@ export function createSidebar({
         void opener;
     }
 
+    function openProperties(id, opener) {
+        const group = groups.get(id);
+        if (!group) return null;
+        return editGroup({ group, opener, onSubmit: async (values) => {
+            const result = await groups.update(id, values);
+            if (result.ok && result.changed) {
+                notifier.announce(t("groupPropertiesSaved", [result.group.name]));
+                // The dialog gives the focus back to the entry it was opened from, which was redrawn.
+                setTimeout(() => tree.querySelector(`.sidebar-item[data-key="${CSS.escape(groupViewKey(id))}"]`)?.focus(), 0);
+            }
+            return result;
+        } });
+    }
+
     function changeColor(key, opener) {
         const parsed = parseViewKey(key);
         if (parsed.type === "group") {
@@ -134,8 +154,9 @@ export function createSidebar({
 
     async function deleteGroup(id, opener) {
         const group = groups.get(id);
-        if (!group || !groups.canDelete()) return;
-        const others = groups.list().filter((g) => g.id !== id);
+        if (!group || !groups.canDelete(id)) return;
+        if (group.isOverview === true) return deleteOverview(group, opener);
+        const others = groups.normal().filter((g) => g.id !== id);
         const preferredId = settings.get("defaultGroupId");
         const targetId = await chooseTarget({ group, groups: others, counts: groups.counts(id), preferredId, opener });
         if (targetId === null) return;                                     // cancelling cancels the whole deletion
@@ -145,6 +166,18 @@ export function createSidebar({
         const targetName = groups.get(targetId)?.name ?? "";
         notifier.announce(t("sidebarGroupDeleted", [group.name, targetName]));
         notifier.undoToast({ message: t("sidebarGroupDeleted", [group.name, targetName]), undo, storage, events, key: "group-deleted" });
+        tree.querySelector(`.sidebar-item[data-key="${CSS.escape(activeView.key())}"]`)?.focus();
+    }
+
+    // No items to move: a plain question.
+    async function deleteOverview(group, opener) {
+        const confirmed = await confirmDelete({ title: t("deleteGroupTitle", [group.name]), message: t("deleteOverviewMessage"), confirmLabel: t("deleteGroupConfirm"), destructive: true, opener });
+        if (!confirmed) return;
+        const outcome = await groups.remove(group.id);
+        if (!outcome.ok) { notifier.announce(t("deleteGroupFailed"), { assertive: true }); return; }
+        const message = t("sidebarOverviewDeleted", [group.name]);
+        notifier.announce(message);
+        notifier.undoToast({ message, undo, storage, events, key: "group-deleted" });
         tree.querySelector(`.sidebar-item[data-key="${CSS.escape(activeView.key())}"]`)?.focus();
     }
 
@@ -167,12 +200,13 @@ export function createSidebar({
         return [
             { label: t("sidebarMenuRenameGroup"), onSelect: () => startRename(key) },
             { label: t("sidebarMenuColor"), onSelect: () => changeColor(key, opener) },
+            { label: t("sidebarMenuProperties"), onSelect: () => openProperties(parsed.id, opener) },
             { label: t("sidebarMenuAddGroup"), onSelect: () => addGroup(opener) },
             { separator: true },
             { label: t("sidebarMenuMoveUp"), disabled: index <= 0, onSelect: () => move(parsed.id, "up") },
             { label: t("sidebarMenuMoveDown"), disabled: index < 0 || index >= list.length - 1, onSelect: () => move(parsed.id, "down") },
             { separator: true },
-            { label: t("sidebarMenuDeleteGroup"), disabled: !groups.canDelete(), onSelect: () => deleteGroup(parsed.id, opener) }
+            { label: t("sidebarMenuDeleteGroup"), disabled: !groups.canDelete(parsed.id), onSelect: () => deleteGroup(parsed.id, opener) }
         ];
     }
 

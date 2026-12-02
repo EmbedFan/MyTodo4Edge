@@ -32,7 +32,7 @@ function countWrites(adapter) {
 }
 
 // Raw, valid stored data (as the application would have written it), built without the StorageManager.
-function rawData({ todos = [], groups = null, settings = {}, revision = 5, checkedRevision = 5, schemaVersion = 1 } = {}) {
+function rawData({ todos = [], groups = null, settings = {}, revision = 5, checkedRevision = 5, schemaVersion = CURRENT_SCHEMA_VERSION } = {}) {
     const group = createGroup({ name: "Inbox", sortOrder: 1024 }, { now: NOW });
     const groupList = groups ?? [group];
     return {
@@ -140,10 +140,11 @@ test("AC-64: a failing migration, newer data, missing version, invalid data and 
     };
     const base = () => rawData({ todos: [] });
 
-    const failing = await safe(new MemoryStorageAdapter(base().stored), "migration", { currentVersion: 2, migrations: { 1: () => { throw new Error("boom"); } } });
+    const old = () => rawData({ todos: [], schemaVersion: 1 });
+    const failing = await safe(new MemoryStorageAdapter(old().stored), "migration", { currentVersion: 2, migrations: { 1: () => { throw new Error("boom"); } } });
     assert.equal(failing.error.code, "failed");
     assert.equal(failing.from, 1);
-    await safe(new MemoryStorageAdapter(base().stored), "migration", { currentVersion: 2, migrations: {} });
+    await safe(new MemoryStorageAdapter(old().stored), "migration", { currentVersion: 2, migrations: {} });
 
     await safe(new MemoryStorageAdapter({ ...base().stored, schemaVersion: 9 }), "newer");
     await safe(new MemoryStorageAdapter({ ...base().stored, schemaVersion: undefined }), "invalid");
@@ -172,10 +173,10 @@ test("AC-64: a failing migration, newer data, missing version, invalid data and 
 test("the 'Updating your data' screen appears only for a slow migration", async () => {
     const calls = [];
     const ui = { showUpdating: () => calls.push("show"), hideUpdating: () => calls.push("hide") };
-    const fast = rawData({});
+    const fast = rawData({ schemaVersion: 1 });
     await boot(new MemoryStorageAdapter(fast.stored), { ui, currentVersion: 2, migrations: { 1: (s) => s } }).controller.startup();
     assert.deepEqual(calls, [], "a fast migration shows nothing");
-    const slow = rawData({});
+    const slow = rawData({ schemaVersion: 1 });
     const adapter = new MemoryStorageAdapter(slow.stored);
     adapter.simulateDelay(300);
     const result = await boot(adapter, { ui, currentVersion: 2, migrations: { 1: (s) => s } }).controller.startup();
@@ -375,7 +376,7 @@ test("AC-91: randomly damaged data is always repaired to a state the relationshi
 
 test("every repair code has a message", () => {
     for (const [code, key] of Object.entries(REPAIR_MESSAGE_KEYS)) assert.ok(messages[key], `repair code ${code}: no message ${key}`);
-    assert.equal(Object.keys(REPAIR_MESSAGE_KEYS).length, 16);
+    assert.equal(Object.keys(REPAIR_MESSAGE_KEYS).length, 18);
     assert.ok(messages.safeModeTitle && messages.workspaceEmpty);
 });
 

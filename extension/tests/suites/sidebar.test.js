@@ -264,7 +264,7 @@ if (!isBrowser) {
         } finally { m.cleanup(); }
     });
 
-    test("the context menu of a group: the six entries, the ends of the list disable Move, the last group cannot be deleted", async () => {
+    test("the context menu of a group: the seven entries, the ends of the list disable Move, the last group cannot be deleted", async () => {
         const m = await mount();
         try {
             m.byName("Inbox").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 30, clientY: 30 }));
@@ -272,7 +272,7 @@ if (!isBrowser) {
             let menu = document.querySelector(".context-menu");
             assert.equal(menu.getAttribute("role"), "menu");
             const labels = () => [...menu.querySelectorAll("button")].map((b) => b.textContent);
-            assert.deepEqual(labels(), ["Rename Group", "Change Color", "Add Group", "Move Up", "Move Down", "Delete Group"]);
+            assert.deepEqual(labels(), ["Rename Group", "Change Color", "Group properties…", "Add Group", "Move Up", "Move Down", "Delete Group"]);
             const disabled = () => [...menu.querySelectorAll("button")].filter((b) => b.disabled).map((b) => b.textContent);
             assert.deepEqual(disabled(), ["Move Up", "Move Down", "Delete Group"], "one group: nothing to move to and nothing to delete");
             press(menu, "Escape");

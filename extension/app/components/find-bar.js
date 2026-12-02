@@ -4,6 +4,7 @@
 import { EVENTS, PRIORITY_LIST, STATE_LIST } from "../core/constants.js";
 import { DEFAULT_COLOR, hasActiveFilters } from "../core/filters.js";
 import { SCOPE_ALL, SCOPE_VIEW } from "../core/find-state.js";
+import { normalGroups } from "../models/group-model.js";
 import { h } from "../utils/dom-utils.js";
 import { t, tPlural } from "../utils/i18n.js";
 import { openContextMenu } from "./context-menu.js";
@@ -39,7 +40,7 @@ export function createFindBar({ input, filterHost, find, pipeline, storage, acti
         const used = [...new Set(Object.values(storage.getAllTodos()).map((todo) => todo.color).filter((color) => color !== null).map((color) => color.toLowerCase()))].sort();
         return [{ value: DEFAULT_COLOR, label: t("filterColorDefault") }, ...used.map((color) => ({ value: color, label: color }))];
     };
-    const groupOptions = () => Object.values(storage.getGroups()).sort((a, b) => a.sortOrder - b.sortOrder).map((group) => ({ value: group.id, label: group.name }));
+    const groupOptions = () => normalGroups(storage.getGroups()).map((group) => ({ value: group.id, label: group.name }));
     const switchButton = (key, labelKey) => {
         const button = h("button", { type: "button", class: "filter-switch", dataset: { filter: key }, "aria-pressed": "false", onclick: () => find.setFilters({ [key]: !find.get().filters[key] }) }, t(labelKey));
         return button;

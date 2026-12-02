@@ -9,11 +9,11 @@
 //  - runIntegrityCheck: runs the repairs in ONE transaction and records meta.checkedRevision.
 import { LIMITS } from "./constants.js";
 import { clearStaleMarkers, depthOf, findProblems } from "./relationship-rules.js";
-import { validateGroup } from "../models/group-model.js";
+import { isNormalGroupId, isOverviewGroup, isValidKeyName, normalGroups, validateGroup } from "../models/group-model.js";
 import { validateTodo } from "../models/todo-model.js";
 import { isIsoDate } from "../utils/date-utils.js";
 import { newId } from "../utils/id-utils.js";
-import { cleanGroupName, isValidColor, validateGroupName } from "../utils/validation.js";
+import { cleanGroupName, isValidColor, sortOrderAtEnd, validateGroupName } from "../utils/validation.js";
 import { normalizeText } from "../utils/text-utils.js";
 import { t } from "../utils/i18n.js";
 import { validateSetting, VIEW_KEYS, defaultSettings } from "../managers/settings-manager.js";
@@ -80,7 +80,8 @@ export function findInvalidSettings(settings) {
 
 // Repairs `todos` (a { id: todo } object) in place. groupIds: the ids of the existing groups; defaultGroupId: where
 // items of unknown groups go. Returns { repairs: [{ code, id, ... }], changed: Set of ids }.
-export function repairRelationships(todos, { groupIds, defaultGroupId }) {
+// overviewIds: overview groups, which never hold items.
+export function repairRelationships(todos, { groupIds, defaultGroupId, overviewIds = new Set() }) {
     const repairs = [];
     const changed = new Set();
     const note = (code, id, extra = {}) => { repairs.push({ code, id, ...extra }); changed.add(id); };
@@ -95,7 +96,8 @@ export function repairRelationships(todos, { groupIds, defaultGroupId }) {
 
     // 1. Unknown group: the default group takes the item.
     for (const id of sortedIds()) {
-        if (!groupIds.has(todos[id].groupId)) { note("unknownGroup", id, { from: todos[id].groupId }); todos[id].groupId = defaultGroupId; }
+        if (overviewIds.has(todos[id].groupId)) { note("overviewGroupItem", id, { from: todos[id].groupId }); todos[id].groupId = defaultGroupId; }
+        else if (!groupIds.has(todos[id].groupId)) { note("unknownGroup", id, { from: todos[id].groupId }); todos[id].groupId = defaultGroupId; }
     }
 
     // 2. Own or missing parent, and a parent in another group: the item becomes a root item (and keeps its group).
@@ -191,21 +193,32 @@ export async function runIntegrityCheck(storage, { force = false, defaultGroupNa
         repairs = [];
 
         // No group at all (damaged data): create the default one so every item has a place.
+        // Overview groups do not count: they hold no items.
         let createdGroup = null;
-        if (Object.keys(groups).length === 0) {
+        if (normalGroups(groups).length === 0) {
             const stamp = new Date().toISOString();
-            createdGroup = { id: newId(), name: defaultGroupName, color: null, createdAt: stamp, modifiedAt: stamp, sortOrder: LIMITS.SORT_STEP };
+            let name = defaultGroupName;
+            for (let n = 2; !validateGroupName(name, Object.values(groups)).ok; n++) name = `${defaultGroupName} (${n})`;
+            createdGroup = { id: newId(), name, color: null, createdAt: stamp, modifiedAt: stamp, sortOrder: sortOrderAtEnd(Object.values(groups)), isOverview: false };
             groups[createdGroup.id] = createdGroup;
             repairs.push({ code: "noGroup", id: createdGroup.id });
         }
-        const order = Object.values(groups).sort((a, b) => a.sortOrder - b.sortOrder);
 
         const nameRepairs = repairGroupNames(groups);
         repairs.push(...nameRepairs);
+        const rewrite = new Set(nameRepairs.map((repair) => repair.id));
+        // A name that cannot be a key: the group becomes a normal one.
+        for (const group of Object.values(groups)) {
+            if (!isOverviewGroup(group) || isValidKeyName(group.name)) continue;
+            group.isOverview = false;
+            repairs.push({ code: "overviewName", id: group.id });
+            rewrite.add(group.id);
+        }
+        const order = normalGroups(groups);
 
         // The default group must exist; the first group by sortOrder takes over when it does not.
         const current = tx.getSetting("defaultGroupId");
-        const defaultOk = typeof current === "string" && Object.hasOwn(groups, current);
+        const defaultOk = isNormalGroupId(groups, current);
         const defaultGroupId = defaultOk ? current : order[0].id;
         if (!defaultOk) {
             tx.setSetting("defaultGroupId", defaultGroupId);
@@ -217,11 +230,11 @@ export async function runIntegrityCheck(storage, { force = false, defaultGroupNa
             repairs.push({ code: "invalidSetting", id: key });
         }
 
-        const result = repairRelationships(todos, { groupIds: new Set(Object.keys(groups)), defaultGroupId });
+        const result = repairRelationships(todos, { groupIds: new Set(order.map((g) => g.id)), defaultGroupId, overviewIds: new Set(Object.values(groups).filter(isOverviewGroup).map((g) => g.id)) });
         repairs.push(...result.repairs);
         for (const id of result.changed) tx.putTodo(todos[id], { touch: false });
         if (createdGroup) tx.putGroup(createdGroup, { touch: false });
-        for (const { id } of nameRepairs) tx.putGroup(groups[id], { touch: false });
+        for (const id of rewrite) if (id !== createdGroup?.id) tx.putGroup(groups[id], { touch: false });
 
         tx.setMeta("checkedRevision", storage.getRevision() + 1);
         tx.setMeta("lastCheckMs", Math.round(now() - started));
@@ -235,5 +248,6 @@ export const REPAIR_MESSAGE_KEYS = Object.freeze({
     differentGroupParent: "repairDifferentGroupParent", parentCycle: "repairParentCycle", tooDeep: "repairTooDeep",
     selfLink: "repairSelfLink", duplicateLink: "repairDuplicateLink", danglingLink: "repairDanglingLink", oneSidedLink: "repairOneSidedLink",
     staleMarker: "repairStaleMarker", noGroup: "repairNoGroup", groupNameDuplicate: "repairGroupNameDuplicate",
+    overviewGroupItem: "repairOverviewItem", overviewName: "repairOverviewName",
     defaultGroup: "repairDefaultGroup", invalidSetting: "repairInvalidSetting", doneAtMismatch: "repairDoneAtMismatch"
 });
