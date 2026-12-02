@@ -9,7 +9,7 @@ and `extension/_locales/en/messages.json`. Fields marked **OWNER** can only be f
 | Field | Value |
 |---|---|
 | Name | My TODO List |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Category | Productivity |
 | Language | English |
 | Short description (manifest `description`) | Local-first TODO manager with groups, subitems and links. |
