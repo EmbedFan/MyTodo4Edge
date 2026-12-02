@@ -79,7 +79,7 @@ export function openSettingsDialog({ settings, groups, events, announce = () => 
 
     // ---------------------------------------------------------------- sections
 
-    const groupOptions = () => groups.list().map((g) => ({ value: g.id, text: g.name }));
+    const groupOptions = () => groups.normal().map((g) => ({ value: g.id, text: g.name }));
 
     function general() {
         const defaultGroup = h("select", { class: "settings-select" });

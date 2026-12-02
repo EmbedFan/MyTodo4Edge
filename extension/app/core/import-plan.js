@@ -9,7 +9,7 @@ import { LIMITS } from "./constants.js";
 import { repairRelationships } from "./integrity-check.js";
 import { CURRENT_SCHEMA_VERSION } from "./migration.js";
 import { defaultSettings, VIEW_KEYS, validateSetting } from "../managers/settings-manager.js";
-import { validateGroup } from "../models/group-model.js";
+import { isNormalGroupId, isOverviewGroup, isValidKeyName, normalGroups, validateGroup } from "../models/group-model.js";
 import { validateTodo } from "../models/todo-model.js";
 import { isIsoDate } from "../utils/date-utils.js";
 import { isUuid, newId } from "../utils/id-utils.js";
@@ -45,7 +45,7 @@ export function sanitizeImport(raw, { defaultTitle = "New TODO", defaultGroupNam
     const groups = {};
     for (const [key, source] of Object.entries(raw.groups)) {
         if (!isObject(source)) { problems.push({ where: "groups", id: key, code: "notObject" }); continue; }
-        const group = { id: source.id, name: source.name, color: source.color ?? null, createdAt: source.createdAt, modifiedAt: source.modifiedAt, sortOrder: source.sortOrder };
+        const group = { id: source.id, name: source.name, color: source.color ?? null, createdAt: source.createdAt, modifiedAt: source.modifiedAt, sortOrder: source.sortOrder, isOverview: source.isOverview === true };
         if (typeof group.name === "string") {
             const cleaned = cleanGroupName(group.name);
             if (cleaned === "") { report.push({ code: "repairGroupName", id: key, original: group.name }); group.name = defaultGroupName; }
@@ -53,6 +53,7 @@ export function sanitizeImport(raw, { defaultTitle = "New TODO", defaultGroupNam
             else group.name = cleaned;
         }
         if (!isValidColor(group.color)) { report.push({ code: "repairColor", id: key, kind: "group", original: String(group.color) }); group.color = null; }
+        if (group.isOverview && typeof group.name === "string" && !isValidKeyName(group.name)) { group.isOverview = false; report.push({ code: "overviewName", id: key }); }
         for (const p of validateGroup(group)) problems.push({ where: "groups", id: key, field: p.field, code: p.code });
         if (group.id !== key) problems.push({ where: "groups", id: key, field: "id", code: "mismatch" });
         groups[key] = group;
@@ -171,20 +172,22 @@ export function buildImportResult(local, imported, { mode = IMPORT_MODES.MERGE, 
             if (!Object.hasOwn(local.groups, group.id)) groupsAdded++;          // after Replace a group that existed locally is not new
         }
     }
-    if (Object.keys(groups).length === 0) {                       // an export without any group: the data still needs a place
+    if (normalGroups(groups).length === 0) {                      // an export without a normal group: the data still needs a place
         const stamp = new Date().toISOString();
-        const fallback = { id: newId(), name: defaultGroupName, color: null, createdAt: stamp, modifiedAt: stamp, sortOrder: LIMITS.SORT_STEP };
+        let name = defaultGroupName;
+        for (let n = 2; byName.has(normalizeText(name)); n++) name = `${defaultGroupName} (${n})`;
+        const fallback = { id: newId(), name, color: null, createdAt: stamp, modifiedAt: stamp, sortOrder: sortOrderAtEnd(Object.values(groups)), isOverview: false };
         groups[fallback.id] = fallback;
         report.push({ code: "noGroup", id: fallback.id });
     }
-    const orderedGroups = Object.values(groups).sort((a, b) => a.sortOrder - b.sortOrder);
+    const orderedGroups = normalGroups(groups);                    // only these can hold items or be the default
 
     // ---- settings and the default group
     const merged = importSettings ? { ...local.settings, ...imported.settings } : { ...local.settings };
     if (importSettings && imported.settings.virtualViews) merged.virtualViews = { ...(local.settings.virtualViews ?? {}), ...imported.settings.virtualViews };
     // The default group: after Replace the file's one if that group exists; in Merge the file's (when its settings are imported) or the
     // local one; in every case the first group by sortOrder when the wanted one does not exist.
-    const pick = (...ids) => ids.find((id) => typeof id === "string" && Object.hasOwn(groups, id)) ?? orderedGroups[0].id;
+    const pick = (...ids) => ids.find((id) => isNormalGroupId(groups, id)) ?? orderedGroups[0].id;
     const fileDefault = groupMap.get(imported.settings.defaultGroupId);
     if (replace) merged.defaultGroupId = pick(fileDefault);
     else if (importSettings) merged.defaultGroupId = pick(fileDefault, local.settings.defaultGroupId);
@@ -200,7 +203,7 @@ export function buildImportResult(local, imported, { mode = IMPORT_MODES.MERGE, 
     }
 
     // ---- relationships: links to items that are not there are dropped, broken hierarchies are detached (reported)
-    const relation = repairRelationships(todos, { groupIds: new Set(Object.keys(groups)), defaultGroupId });
+    const relation = repairRelationships(todos, { groupIds: new Set(orderedGroups.map((g) => g.id)), defaultGroupId, overviewIds: new Set(Object.values(groups).filter(isOverviewGroup).map((g) => g.id)) });
     report.push(...relation.repairs.filter((r) => r.code !== "unknownGroup"));
 
     // ---- positions: when two siblings share a position, imported items go after the local ones and the list is renumbered

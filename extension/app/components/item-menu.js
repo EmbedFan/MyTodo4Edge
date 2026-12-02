@@ -5,6 +5,7 @@
 // the virtual views, and they are shown disabled (with the reason as tooltip and a one-click "Use manual order" entry) while a sort column
 // is active or a search/filter is showing a part of the list. Built on the generic context menu (role menu / menuitem, keyboard, focus return).
 import { STATE_LIST } from "../core/constants.js";
+import { normalGroups } from "../models/group-model.js";
 import { canMoveSibling } from "../core/sibling-order.js";
 import { t } from "../utils/i18n.js";
 import { openContextMenu } from "./context-menu.js";
@@ -15,7 +16,7 @@ const stateLabel = (state) => t(`state${state[0].toUpperCase()}${state.slice(1)}
 // todos: TodoManager; storage: cached state; list: workspace views; viewLayout/find: for the reorder rule;
 // flows: { duplicate, move, remove }: the flows of 2.9, 3.3 and 2.6; announce(text, options).
 export function createItemMenu({ todos, storage, list, viewLayout, find, flows, announce }) {
-    const groupsInOrder = () => Object.values(storage.getGroups()).sort((a, b) => a.sortOrder - b.sortOrder || a.createdAt.localeCompare(b.createdAt));
+    const groupsInOrder = () => normalGroups(storage.getGroups());          // overview groups hold no items
 
     function stateMenu(id, at, opener) {
         const todo = todos.get(id);

@@ -1174,3 +1174,20 @@ Expected: the prohibited cursor and a short sentence near the pointer; nothing c
 | Last run | Result | Tester |
 |---|---|---|
 | | | |
+
+## Overview groups (FEAT-0076)
+
+Use a throw-away profile with data of your own making.
+
+| # | Check | Result |
+|---|---|---|
+| 1 | A group's menu -> Group properties: "Is Overview" is unchecked by default; it is refused for a group with TODOs and for the only normal group | |
+| 2 | An overview has its icon and a count in the sidebar; "+ New TODO" is off while it is shown | |
+| 3 | Editor -> Insert KEY block: only overview groups are listed; without one OK is off; the block is added at the end of the comment | |
+| 4 | The overview shows header and text, oldest first, a matching child inside its parent; `<b>` in a comment stays text | |
+| 5 | A click on a header opens the TODO in its own group, also a subitem under a collapsed parent | |
+| 6 | Renaming an overview (F2 or menu) opens the dialog with the warning | |
+| 7 | An overview is not offered by Move to group, the editor's Group field, the group filter or the default group setting; dropping a TODO on it is refused with a reason | |
+| 8 | Deleting an overview asks once, changes no TODO and can be undone | |
+| 9 | A second tab follows changes of blocks and of "Is Overview" | |
+| 10 | Dark theme and a narrow window: the blocks stay readable | |

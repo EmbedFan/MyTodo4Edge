@@ -2,6 +2,7 @@
 // data go in; { ok, op, ... } or { ok: false, reason } come out. Nothing is changed here; the components ask while the pointer moves and
 // call the managers (which check the rules again) when the item is dropped. The reasons are the codes of the relationship rules plus a few
 // of the drop itself; reasonText() in components/drag-drop.js turns them into sentences.
+import { isOverviewGroup } from "../models/group-model.js";
 import { checkMoveToGroup, checkParent, buildChildIndex } from "./relationship-rules.js";
 
 // Operations
@@ -38,6 +39,7 @@ export function evaluateDrop(source, target, ctx) {
         case "virtual": return refuse("virtualTarget");
         case "group": {
             if (!Object.hasOwn(groups, target.groupId)) return refuse("notFound");
+            if (isOverviewGroup(groups[target.groupId])) return refuse("overviewTarget");
             if (item.groupId === target.groupId) return refuse("sameGroup");
             const check = checkMoveToGroup(todos, source.id);
             return check.ok ? { ok: true, op: OPS.MOVE_GROUP, groupId: target.groupId } : refuse(check.reason);

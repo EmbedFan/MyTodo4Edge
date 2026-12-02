@@ -26,7 +26,7 @@ function validData({ title = "Keep me" } = {}) {
     return {
         group, todo,
         stored: {
-            schemaVersion: 1, todos: { [todo.id]: todo }, groups: { [group.id]: group }, settings: { defaultGroupId: group.id, theme: "dark" },
+            schemaVersion: 2, todos: { [todo.id]: todo }, groups: { [group.id]: group }, settings: { defaultGroupId: group.id, theme: "dark" },
             meta: { lastExportedAt: null, recovery: [], revision: 4, writerId: "old", checkedRevision: 4 }, undoHistory: [], uiState: { tileSize: "large" }
         }
     };
@@ -65,13 +65,13 @@ test("start empty keeps a copy of the old data in the backup slot and the app st
     assert.deepEqual(after.todos, {});
     assert.equal(Object.keys(after.groups).length, 1);
     assert.equal(Object.values(after.groups)[0].name, "Inbox");
-    assert.equal(after.schemaVersion, 1);
+    assert.equal(after.schemaVersion, 2);
     assert.equal(after.settings.defaultGroupId, Object.keys(after.groups)[0]);
     assert.equal(after.settings.theme, "system", "the fresh start has default settings");
     assert.deepEqual(after.undoHistory, []);
     assert.equal(after.meta.revision, 5);
     assert.equal(after.meta.checkedRevision, 5);
-    assert.deepEqual(after.backup.data, { schemaVersion: 1, todos: stored.todos, groups: stored.groups, settings: stored.settings }, "the copy is exact, including the invalid value");
+    assert.deepEqual(after.backup.data, { schemaVersion: 2, todos: stored.todos, groups: stored.groups, settings: stored.settings }, "the copy is exact, including the invalid value");
     assert.equal(after.backup.reason, "start-empty");
     assert.equal(after.backup.data.todos[todo.id].comments, "important text");
     assert.equal(after.backup.data.groups[group.id].name, "Work");

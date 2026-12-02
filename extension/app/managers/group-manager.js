@@ -6,7 +6,7 @@
 import { placeBefore } from "../core/sort-order.js";
 import { EVENTS, LIMITS } from "../core/constants.js";
 import { eventBus } from "../core/event-bus.js";
-import { createGroup } from "../models/group-model.js";
+import { createGroup, isNormalGroupId, isOverviewGroup, isValidKeyName, normalGroups } from "../models/group-model.js";
 import { nowIso } from "../utils/date-utils.js";
 import { t } from "../utils/i18n.js";
 import { generateGroupName, isValidColor, sortOrderAtEnd, validateGroupName } from "../utils/validation.js";
@@ -42,8 +42,16 @@ export class GroupManager {
         return { items, subitems };
     }
 
-    // A group can be deleted only while another one exists to receive its items.
-    canDelete() { return Object.keys(this.#storage.getGroups()).length > 1; }
+    // The groups that can hold items, and the overview groups, each in sidebar order.
+    normal() { return this.list().filter((group) => !isOverviewGroup(group)); }
+    overviews() { return this.list().filter(isOverviewGroup); }
+
+    // A normal group can be deleted only while another one exists to receive its items. An overview group holds no
+    // items, so it can always be deleted (ask with its id).
+    canDelete(id = null) {
+        if (id !== null && isOverviewGroup(this.get(id))) return true;
+        return normalGroups(this.#storage.getGroups()).length > 1;
+    }
 
     // ---------------------------------------------------------------- creating and changing
 
@@ -75,10 +83,44 @@ export class GroupManager {
         if (!group) return { ok: false, reason: "notFound" };
         const checked = validateGroupName(name, this.list(), id);
         if (!checked.ok) return { ok: false, errorKey: checked.errorKey };
+        if (isOverviewGroup(group) && !isValidKeyName(checked.value)) return { ok: false, errorKey: "groupOverviewName" };
         return this.#change(id, (g) => { g.name = checked.value; }, t("undoLabelGroupRename", [group.name]), (tx) => {
             if (!validateGroupName(checked.value, Object.values(tx.workingGroups()), id).ok) return { ok: false, errorKey: "groupNameTaken" };
+            if (isOverviewGroup(tx.getGroup(id)) && !isValidKeyName(checked.value)) return { ok: false, errorKey: "groupOverviewName" };
             return null;
         });
+    }
+
+    // Name and "Is Overview" together (the group properties dialog): one transaction, one undo step. A group can become an
+    // overview group only while it holds no items and another normal group exists; if it was the default group the first
+    // remaining normal group takes over. Returns { ok: true, group, changed } or { ok: false, errorKey | reason: "notFound" }.
+    async update(id, { name, isOverview } = {}) {
+        const group = this.get(id);
+        if (!group) return { ok: false, reason: "notFound" };
+        const checked = validateGroupName(name ?? group.name, this.list(), id);
+        if (!checked.ok) return { ok: false, errorKey: checked.errorKey };
+        const overview = isOverview ?? isOverviewGroup(group);
+        if (checked.value === group.name && overview === isOverviewGroup(group)) return { ok: true, group, changed: false };
+
+        let outcome = { ok: true };
+        await this.#storage.transaction((tx) => {
+            const refuse = (errorKey) => { outcome = { ok: false, errorKey }; };
+            const current = tx.getGroup(id);
+            if (!current) { outcome = { ok: false, reason: "notFound" }; return; }
+            const groups = tx.workingGroups();
+            if (!validateGroupName(checked.value, Object.values(groups), id).ok) return refuse("groupNameTaken");
+            if (overview && !isValidKeyName(checked.value)) return refuse("groupOverviewName");
+            if (overview && !isOverviewGroup(current)) {
+                if (Object.values(tx.workingTodos()).some((todo) => todo.groupId === id)) return refuse("groupOverviewNotEmpty");
+                const others = normalGroups(groups).filter((g) => g.id !== id);
+                if (others.length === 0) return refuse("groupOverviewLast");
+                if (tx.getSetting("defaultGroupId") === id) tx.setSetting("defaultGroupId", others[0].id);
+            }
+            tx.putGroup({ ...current, name: checked.value, isOverview: overview });
+        }, { label: t("undoLabelGroupProperties", [group.name]) });
+        if (!outcome.ok) return outcome;
+        this.#events.emit(EVENTS.GROUP_UPDATED, { id, fields: ["name", "isOverview"] });
+        return { ok: true, group: this.get(id), changed: true };
     }
 
     // color: null (follow the theme) or "#RRGGBB".
@@ -135,11 +177,18 @@ export class GroupManager {
     // Deletes a group; its items (with their subitems) go to targetGroupId and are appended at the end of that group in their
     // previous order. Allowed only while more than one group exists. If the deleted group was the default group the first
     // remaining group becomes the default. One transaction, one undo step (the group comes back and the items move back).
+    // An overview group holds no items: only the group goes, and targetGroupId is not used.
     // Returns { ok: true, moved, targetGroupId } or { ok: false, reason: "lastGroup" | "notFound" | "badTarget" }.
-    async remove(id, targetGroupId) {
-        if (!this.get(id)) return { ok: false, reason: "notFound" };
+    async remove(id, targetGroupId = null) {
+        const found = this.get(id);
+        if (!found) return { ok: false, reason: "notFound" };
+        if (isOverviewGroup(found)) {
+            await this.#storage.transaction((tx) => { tx.deleteGroup(id); }, { label: t("undoLabelGroupDelete", [found.name]) });
+            this.#events.emit(EVENTS.GROUP_DELETED, { id, targetGroupId: null, moved: 0 });
+            return { ok: true, moved: 0, targetGroupId: null };
+        }
         if (!this.canDelete()) return { ok: false, reason: "lastGroup" };
-        if (targetGroupId === id || !this.get(targetGroupId)) return { ok: false, reason: "badTarget" };
+        if (targetGroupId === id || !isNormalGroupId(this.#storage.getGroups(), targetGroupId)) return { ok: false, reason: "badTarget" };
 
         const name = this.get(id).name;
         let moved = 0;
@@ -154,7 +203,7 @@ export class GroupManager {
             moved = inGroup.length;
             tx.deleteGroup(id);
             if (tx.getSetting("defaultGroupId") === id) {
-                const remaining = Object.values(tx.workingGroups()).sort((a, b) => a.sortOrder - b.sortOrder);
+                const remaining = normalGroups(tx.workingGroups());
                 tx.setSetting("defaultGroupId", remaining[0]?.id ?? null);
             }
         }, { label: t("undoLabelGroupDelete", [name]) });

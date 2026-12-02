@@ -18,7 +18,7 @@ export const DROP_TYPE = "application/x-todo-edge";
 export const REASON_KEYS = {
     self: "relReasonSelf", cycle: "relReasonCycle", differentGroup: "relReasonDifferentGroup", tooDeep: "relReasonTooDeep", subitemMove: "dropReasonSubitemMove",
     selfLink: "relReasonSelfLink", duplicateLink: "relReasonDuplicateLink", notLinked: "relReasonNotLinked", notFound: "relReasonNotFound", invalidParent: "relReasonInvalidParent",
-    alreadyChild: "dropReasonAlreadyChild", sameGroup: "dropReasonSameGroup", virtualTarget: "dropReasonVirtual", reorderNotAllowed: "dropReasonReorder",
+    alreadyChild: "dropReasonAlreadyChild", sameGroup: "dropReasonSameGroup", virtualTarget: "dropReasonVirtual", overviewTarget: "dropReasonOverview", reorderNotAllowed: "dropReasonReorder",
     samePlace: "dropReasonSamePlace", reorderOtherGroup: "dropReasonReorderGroup", groupOnly: "dropReasonGroupOnly", closedByParent: "relReasonClosedByParent"
 };
 

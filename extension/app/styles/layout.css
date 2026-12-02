@@ -309,3 +309,21 @@ a.button { display: inline-block; text-decoration: none; color: inherit; backgro
 /* Save status in the status bar */
 #save-status[data-state="failed"] { color: var(--text); font-weight: 600; }
 #save-status[data-state="unsaved"] { color: var(--text); }
+
+/* Overview groups: the KEY blocks replace the table, tiles, toolbar and the workspace's empty state. */
+[data-overview="true"] > .view-toolbar,
+[data-overview="true"] > .view-host,
+[data-overview="true"] > .empty-state { display: none !important; }
+.overview[hidden] { display: none; }
+.overview-heading { margin: 8px 0 0; font-size: 16px; }
+.overview-count { color: var(--text-muted); font-size: 12px; }
+.overview-list, .overview-children { list-style: none; margin: 0; padding: 0; }
+.overview-children { margin: 8px 0 0 20px; }
+.overview-block { margin-bottom: 12px; }
+.overview-header { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 4px; padding: 5px 8px; }
+.overview-title { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.overview-text { margin: 4px 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.editor-keyblock { margin-top: 4px; }
+.sidebar-overview-icon { color: var(--text-muted); }
+.group-overview-field { display: flex; align-items: center; gap: 8px; }
+.group-rename-warning:empty { display: none; }

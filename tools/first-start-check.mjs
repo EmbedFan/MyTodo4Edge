@@ -54,7 +54,7 @@ try {
 
     await waitFor(async () => (await state()).status.startsWith("0 items"));
     const first = await state();
-    check("the first start created the Inbox group, schema version and settings, and no sample data", JSON.stringify(first.groups) === '["Inbox"]' && first.todos === 0 && first.schemaVersion === 1 && first.hintsDismissed === false);
+    check("the first start created the Inbox group, schema version and settings, and no sample data", JSON.stringify(first.groups) === '["Inbox"]' && first.todos === 0 && first.schemaVersion === 2 && first.hintsDismissed === false);
     check("the empty state is shown", first.workspace === "No items yet. Create your first TODO with the + New TODO button." && first.status.startsWith("0 items"), `${first.workspace} / status: ${JSON.stringify(first.status)}`);
     check("the one-time hint strip is shown", first.strip !== null && first.strip.role === "status" && first.strip.button === "Got it" && first.strip.text.startsWith("Create your first TODO."), first.strip?.text);
     await shot("first-start-light.png");
